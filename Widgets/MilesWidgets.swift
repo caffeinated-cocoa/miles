@@ -3,21 +3,39 @@ import WidgetKit
 
 @main
 struct MilesWidgets: WidgetBundle {
-    var body: some Widget { DistanceWidget() }
-}
-
-struct DistanceWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "Distance", provider: Provider()) { _ in EmptyView() }
+    var body: some Widget {
+        DistanceWidget()
     }
 }
 
-struct Entry: TimelineEntry { let date: Date }
+/// A bare widget to prove that reading Health works here.
+struct DistanceWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "Distance", provider: DistanceProvider()) { entry in
+            DistanceView(entry: entry)
+        }
+        .configurationDisplayName(Metric.distance.title)
+        .supportedFamilies([.systemSmall])
+    }
+}
 
-struct Provider: TimelineProvider {
-    func placeholder(in context: Context) -> Entry { Entry(date: .now) }
-    func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) { completion(Entry(date: .now)) }
-    func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
-        completion(Timeline(entries: [Entry(date: .now)], policy: .never))
+struct DistanceView: View {
+    let entry: DistanceEntry
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text(Metric.distance.title)
+                .font(.headline)
+            Text(Span.year.caption)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Spacer()
+            Text(Format.value(entry.miles, .distance))
+                .font(.system(.title, design: .rounded, weight: .semibold))
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .containerBackground(.background, for: .widget)
     }
 }
