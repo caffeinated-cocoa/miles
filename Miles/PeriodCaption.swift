@@ -25,6 +25,8 @@ struct PeriodCaption: View {
                     Image(systemName: "chevron.up.chevron.down")
                         .imageScale(.small)
                 }
+                // Wider than the words, for an easy tap.
+                .frame(minWidth: 120, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .menuOrder(.fixed)
@@ -36,7 +38,7 @@ struct PeriodCaption: View {
         Text(Format.dates(span, now: now, calendar: calendar, in: period))
             .foregroundStyle(.secondary)
             // A comfortable tap area, and the same height with or without a menu.
-            .frame(minHeight: 32)
+            .frame(minHeight: 44)
     }
 
     @ViewBuilder private var choices: some View {

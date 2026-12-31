@@ -7,8 +7,6 @@ struct ContentView: View {
     /// Each is remembered while the app is open.
     @State private var year: Date?
     @State private var month: Date?
-    /// The height between the large title and the bottom of the screen, with the title expanded.
-    @State private var height: CGFloat?
 
     var body: some View {
         NavigationStack {
@@ -22,7 +20,7 @@ struct ContentView: View {
             // Extends behind the title and the segmented control.
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Running")
-            .toolbarTitleDisplayMode(.large)
+            .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
                 if !model.noRuns {
                     ToolbarItem(placement: .largeSubtitle) {
@@ -77,16 +75,10 @@ struct ContentView: View {
     private var scrollingStats: some View {
         GeometryReader { geometry in
             ScrollView {
-                stats.frame(height: height ?? geometry.size.height)
+                stats.frame(height: geometry.size.height)
             }
             .scrollBounceBehavior(.always)
             .scrollIndicators(.hidden)
-            // A collapsing title makes more room, which must not stretch the cards. So keep the
-            // smallest height, the one with the title expanded.
-            .onChange(of: geometry.size.height, initial: true) { _, new in
-                // The first layout pass has no size yet.
-                if new > 0 { height = min(height ?? new, new) }
-            }
         }
     }
 
