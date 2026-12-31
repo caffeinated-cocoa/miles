@@ -1,0 +1,3 @@
+// Copy to Signing.xcconfig and add your Apple developer team ID. Set it here rather than in Xcode,
+// which would write it into the project.
+DEVELOPMENT_TEAM = ABCDE12345

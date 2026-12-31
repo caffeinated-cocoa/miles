@@ -12,3 +12,6 @@ xcuserdata/
 *.hmap
 *.ipa
 *.dSYM/
+
+# Local signing
+Config/Signing.xcconfig

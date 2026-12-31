@@ -42,6 +42,7 @@
 		B10000000000000000000029 /* Widgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Widgets-Info.plist"; sourceTree = "<group>"; };
 		B1000000000000000000002A /* Miles.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Miles.entitlements; sourceTree = "<group>"; };
 		B1000000000000000000002B /* MilesWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MilesWidgets.entitlements; sourceTree = "<group>"; };
+		B1000000000000000000002C /* Miles.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Miles.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -105,6 +106,7 @@
 				B10000000000000000000029 /* Widgets-Info.plist */,
 				B1000000000000000000002A /* Miles.entitlements */,
 				B1000000000000000000002B /* MilesWidgets.entitlements */,
+				B1000000000000000000002C /* Miles.xcconfig */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -276,6 +278,7 @@
 /* Begin XCBuildConfiguration section */
 		B10000000000000000000050 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = B1000000000000000000002C /* Miles.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
@@ -302,6 +305,7 @@
 		};
 		B10000000000000000000051 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = B1000000000000000000002C /* Miles.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;

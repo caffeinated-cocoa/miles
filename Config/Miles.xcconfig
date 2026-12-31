@@ -1,0 +1,2 @@
+// Your own signing team, if Signing.xcconfig exists. Only running on a phone needs it.
+#include? "Signing.xcconfig"
