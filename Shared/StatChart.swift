@@ -24,9 +24,10 @@ struct ChartLines {
 
 /// The current period's line over the previous one.
 struct StatChart: View {
-    /// The column for the labels on the right.
-    static let labelWidth: CGFloat = 46
-    static let labelFont = Font.caption2
+    /// The label column on the right is as wide as this, in every card.
+    static let widestLabel = "12'30\""
+    /// Digits of one width, so that no other pace is wider.
+    static let labelFont = Font.caption2.monospacedDigit()
 
     let metric: Metric
     let span: Span
@@ -107,11 +108,19 @@ struct StatChart: View {
             AxisMarks(position: .trailing, values: oneLabel ? [axis.bottom, axis.top] : axis.ticks) { mark in
                 AxisGridLine()
                 AxisValueLabel {
-                    // A fixed width lines up the three plots. Empty charts have no numbers.
+                    // One width lines up the three plots. Empty charts have no numbers.
                     let value = mark.as(Double.self) ?? 0
-                    Text(values.isEmpty || (oneLabel && value != axis.top) ? "" : Format.axis(value, metric))
+                    Text(Self.widestLabel)
+                        .hidden()
+                        .overlay(alignment: .leading) {
+                            if !values.isEmpty && !(oneLabel && value != axis.top) {
+                                Text(Format.axis(value, metric))
+                                    .fixedSize()
+                                    // Spoken with its unit.
+                                    .accessibilityLabel(Format.value(value, metric))
+                            }
+                        }
                         .font(Self.labelFont)
-                        .frame(width: Self.labelWidth, alignment: .leading)
                 }
             }
         }

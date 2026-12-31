@@ -81,5 +81,10 @@ struct ChartAxisTests {
         #expect(ticks.allSatisfy(plot.contains), sourceLocation: sourceLocation)
         let labels = ticks.map { Format.axis($0, metric) }
         #expect(Set(labels).count == labels.count, "\(labels)", sourceLocation: sourceLocation)
+        // A shortened label is still exact.
+        if metric != .pace {
+            let read = labels.map { $0.hasSuffix("k") ? Double($0.dropLast())! * 1000 : Double($0)! }
+            #expect(zip(read, ticks).allSatisfy { abs($0 - $1) < 0.001 }, "\(labels)", sourceLocation: sourceLocation)
+        }
     }
 }

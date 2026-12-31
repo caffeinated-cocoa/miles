@@ -33,13 +33,13 @@ struct FormatTests {
     }
 
     @Test func axisLabels() {
-        #expect(Format.axis(1200, .distance) == "1,200mi")
-        #expect(Format.axis(40, .distance) == "40mi")
-        #expect(Format.axis(500, .elevation) == "500 ft")
-        #expect(Format.axis(1000, .elevation) == "1k ft")
-        #expect(Format.axis(1500, .elevation) == "1.5k ft")
-        #expect(Format.axis(60_000, .elevation) == "60k ft")
-        #expect(Format.axis(450, .pace) == "7'30\"")
+        #expect(Format.axis(1200, .distance) == "1200")
+        #expect(Format.axis(40, .distance) == "40")
+        #expect(Format.axis(500, .elevation) == "500")
+        #expect(Format.axis(1000, .elevation) == "1k")
+        #expect(Format.axis(1500, .elevation) == "1.5k")
+        #expect(Format.axis(30_000, .elevation) == "30k")
+        #expect(Format.axis(465, .pace) == "7'45\"")
     }
 
     @Test func elevation() {

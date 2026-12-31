@@ -60,14 +60,14 @@ enum Format {
         return formatter.string(from: date)
     }
 
-    /// A label on the y axis, with a short unit.
+    /// A label on the y axis, with no unit or thousands comma.
     static func axis(_ value: Double, _ metric: Metric) -> String {
         switch metric {
-        case .distance: "\(number(value, decimals: 0))mi"
+        case .distance: "\(Int(value.rounded()))"
         case .elevation:
             value < 1000
-                ? "\(number(value, decimals: 0)) ft"
-                : "\((value / 1000).formatted(.number.precision(.fractionLength(0...1)).locale(locale)))k ft"
+                ? "\(Int(value.rounded()))"
+                : "\((value / 1000).formatted(.number.precision(.fractionLength(0...1)).grouping(.never).locale(locale)))k"
         case .pace: pace(value)
         }
     }
