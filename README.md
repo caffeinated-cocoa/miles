@@ -2,6 +2,8 @@
 
 A simple iPhone app that shows your running distance, elevation and pace from Apple Health, in miles and feet.
 
+<img src="Docs/screenshot.png" width="300" alt="Miles showing distance, elevation and pace for 2026, compared with 2025">
+
 - See a month, a year or the past 12 months, compared with the one before. Tap the date under the title for earlier months and years.
 - Drag across a chart to see the value for a day or month.
 - Share your stats as an image.
