@@ -36,6 +36,11 @@ struct DistanceView: View {
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .containerBackground(Color(.secondarySystemGroupedBackground), for: .widget)
+        // Dark even when the phone is light.
+        .environment(\.colorScheme, .dark)
+        .containerBackground(for: .widget) {
+            Color(.secondarySystemGroupedBackground)
+                .environment(\.colorScheme, .dark)
+        }
     }
 }

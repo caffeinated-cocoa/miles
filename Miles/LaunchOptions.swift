@@ -1,11 +1,10 @@
-import SwiftUI
+import Foundation
 
 /// Launch arguments for demos and checks.
 struct LaunchOptions {
     var demo = false
     var now: Date?
     var span = Span.year
-    var colorScheme: ColorScheme?
     var failHealth = false
 
     init(_ arguments: [String] = ProcessInfo.processInfo.arguments, calendar: Calendar = .current) {
@@ -19,8 +18,6 @@ struct LaunchOptions {
             now = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12))
         }
         span = value(after: "-span").flatMap(Span.init) ?? .year
-        if arguments.contains("-preview-dark") { colorScheme = .dark }
-        if arguments.contains("-preview-light") { colorScheme = .light }
         #if DEBUG
         failHealth = arguments.contains("-fail-health")
         #endif

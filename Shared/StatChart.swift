@@ -22,11 +22,14 @@ struct StatChart: View {
     let calendar: Calendar
 
     var body: some View {
-        let values = ((stat?.current ?? []) + (stat?.previous ?? [])).map(\.value)
+        // The fill and the line are drawn from the same points.
+        let current = Smoothing.smooth(stat?.current ?? [], width: span.smoothingWidth)
+        let previous = Smoothing.smooth(stat?.previous ?? [], width: span.smoothingWidth)
+        let values = (current + previous).map(\.value)
         let axis = ChartAxis(metric, values: values)
 
         Chart {
-            ForEach(stat?.current ?? [], id: \.date) { point in
+            ForEach(current, id: \.date) { point in
                 AreaMark(x: .value("Date", point.date),
                          yStart: .value("Base", axis.bottom),
                          yEnd: .value(metric.title, point.value))
@@ -35,15 +38,24 @@ struct StatChart: View {
                         startPoint: .top, endPoint: .bottom))
                     .interpolationMethod(.monotone)
             }
-            ForEach(stat?.previous ?? [], id: \.date) { point in
+            ForEach(previous, id: \.date) { point in
                 line(point, series: "Previous")
-                    .foregroundStyle(Color(.systemGray))
-                    .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+                    .foregroundStyle(Color(.tertiaryLabel))
+                    .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .butt, lineJoin: .round))
             }
-            ForEach(stat?.current ?? [], id: \.date) { point in
+            ForEach(current, id: \.date) { point in
                 line(point, series: "Current")
                     .foregroundStyle(metric.color)
-                    .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                    .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .butt, lineJoin: .round))
+                    // A cap is square to the line, so on a slope a corner would poke past the fill.
+                    .mask {
+                        // Taller than the plot, so a line along its edge keeps its whole width.
+                        let height = axis.top - axis.bottom
+                        RectangleMark(xStart: .value("Start", current[0].date),
+                                      xEnd: .value("End", current[current.count - 1].date),
+                                      yStart: .value("Below", axis.bottom - height),
+                                      yEnd: .value("Above", axis.top + height))
+                    }
             }
         }
         .chartXScale(domain: dates.lowerBound...dates.upperBound)
@@ -53,8 +65,8 @@ struct StatChart: View {
                 AxisGridLine()
                 AxisValueLabel {
                     // A fixed width lines up the three plots. Empty charts have no numbers.
-                    Text(values.isEmpty ? "" : label(mark.as(Double.self) ?? 0))
-                        .frame(width: 44, alignment: .leading)
+                    Text(values.isEmpty ? "" : Format.axis(mark.as(Double.self) ?? 0, metric))
+                        .frame(width: 46, alignment: .leading)
                 }
             }
         }
@@ -95,9 +107,5 @@ struct StatChart: View {
         span == .month
             ? "\(calendar.component(.day, from: date))"
             : calendar.veryShortStandaloneMonthSymbols[calendar.component(.month, from: date) - 1]
-    }
-
-    private func label(_ value: Double) -> String {
-        metric == .pace ? Format.pace(value) : Format.number(value, decimals: 0)
     }
 }

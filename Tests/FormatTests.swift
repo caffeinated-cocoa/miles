@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 struct FormatTests {
@@ -8,6 +9,37 @@ struct FormatTests {
         #expect(Format.value(99.96, .distance) == "100 mi")
         #expect(Format.value(1024.4, .distance) == "1,024 mi")
         #expect(Format.value(nil, .distance) == "–")
+    }
+
+    @Test func monthDistanceAlwaysHasADecimal() {
+        #expect(Format.value(112.42, .distance, span: .month) == "112.4 mi")
+        #expect(Format.value(100, .distance, span: .month) == "100.0 mi")
+        #expect(Format.value(1024.4, .distance, span: .month) == "1,024.4 mi")
+        #expect(Format.value(112.42, .distance, span: .past12) == "112 mi")
+        #expect(Format.value(nil, .distance, span: .month) == "–")
+    }
+
+    @Test func shareDates() {
+        #expect(Format.dates(.month, now: date(2026, 12, 30), calendar: la) == "December 2026")
+        #expect(Format.dates(.year, now: date(2026, 12, 30), calendar: la) == "2026")
+        #expect(Format.dates(.past12, now: date(2027, 3, 15), calendar: la) == "Mar 2026 – Mar 2027")
+        #expect(Format.dates(.past12, now: date(2026, 12, 30), calendar: la) == "Dec 2025 – Dec 2026")
+        #expect(Format.dates(.past12, now: date(2027, 3, 31), calendar: la) == "Apr 2026 – Mar 2027")
+        #expect(Format.dates(.past12, now: date(2027, 1, 1, 0, 1), calendar: la) == "Jan 2026 – Jan 2027")
+        #expect(Format.dates(.month, now: date(2027, 1, 1, 0, 1), calendar: la) == "January 2027")
+        #expect(Format.dates(.year, now: date(2027, 1, 1, 0, 1), calendar: la) == "2027")
+        // It's still New Year's Eve in Los Angeles.
+        #expect(Format.dates(.year, now: date(2027, 1, 1, 3, in: calendar("Europe/London")), calendar: la) == "2026")
+    }
+
+    @Test func axisLabels() {
+        #expect(Format.axis(1200, .distance) == "1,200mi")
+        #expect(Format.axis(40, .distance) == "40mi")
+        #expect(Format.axis(500, .elevation) == "500 ft")
+        #expect(Format.axis(1000, .elevation) == "1k ft")
+        #expect(Format.axis(1500, .elevation) == "1.5k ft")
+        #expect(Format.axis(60_000, .elevation) == "60k ft")
+        #expect(Format.axis(450, .pace) == "7'30\"")
     }
 
     @Test func elevation() {

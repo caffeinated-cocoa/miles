@@ -64,7 +64,7 @@ final class RunsModel {
         for span in Span.allCases {
             let totals = Metric.allCases.map { metric in
                 let stat = Stat(metric, span, runs: runs, now: now, calendar: .current)
-                return "\(metric.title) \(Format.value(stat.value, metric))"
+                return "\(metric.title) \(Format.value(stat.value, metric, span: span))"
             }
             print("\(span.title): \(totals.joined(separator: ", "))")
         }

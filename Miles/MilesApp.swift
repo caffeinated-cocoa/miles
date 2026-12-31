@@ -15,7 +15,6 @@ struct MilesApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView(model: model, span: options.span)
-                .preferredColorScheme(options.colorScheme)
         }
         .onChange(of: scenePhase, initial: true) {
             if scenePhase == .active {

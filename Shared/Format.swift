@@ -4,10 +4,10 @@ enum Format {
     static let none = "–"
     private static let locale = Locale(identifier: "en_US")
 
-    static func value(_ value: Double?, _ metric: Metric) -> String {
+    static func value(_ value: Double?, _ metric: Metric, span: Span = .year) -> String {
         guard let value else { return none }
         switch metric {
-        case .distance: return distance(value)
+        case .distance: return distance(value, span)
         case .elevation: return "\(number(value, decimals: 0)) ft"
         case .pace: return "\(pace(value))/mi"
         }
@@ -34,9 +34,39 @@ enum Format {
         value.formatted(.number.precision(.fractionLength(decimals)).locale(locale))
     }
 
-    private static func distance(_ miles: Double) -> String {
-        // 99.96 rounds to 100, which has no decimal.
-        let decimals = (miles * 10).rounded() < 1000 ? 1 : 0
+    /// The dates a share image covers, so that it still makes sense later.
+    static func dates(_ span: Span, now: Date, calendar: Calendar) -> String {
+        let start = Periods(span, now: now, calendar: calendar).current.lowerBound
+        func string(_ date: Date, _ format: String) -> String {
+            let formatter = DateFormatter()
+            formatter.locale = locale
+            formatter.calendar = calendar
+            formatter.timeZone = calendar.timeZone
+            formatter.dateFormat = format
+            return formatter.string(from: date)
+        }
+        return switch span {
+        case .month: string(now, "MMMM yyyy")
+        case .year: string(now, "yyyy")
+        case .past12: "\(string(start, "MMM yyyy")) – \(string(now, "MMM yyyy"))"
+        }
+    }
+
+    /// A label on the y axis, with a short unit.
+    static func axis(_ value: Double, _ metric: Metric) -> String {
+        switch metric {
+        case .distance: "\(number(value, decimals: 0))mi"
+        case .elevation:
+            value < 1000
+                ? "\(number(value, decimals: 0)) ft"
+                : "\((value / 1000).formatted(.number.precision(.fractionLength(0...1)).locale(locale)))k ft"
+        case .pace: pace(value)
+        }
+    }
+
+    private static func distance(_ miles: Double, _ span: Span) -> String {
+        // A month always has a decimal. Otherwise 99.96 rounds to 100, which has none.
+        let decimals = span == .month || (miles * 10).rounded() < 1000 ? 1 : 0
         return "\(number(miles, decimals: decimals)) mi"
     }
 }
