@@ -19,13 +19,67 @@ struct ChartAxisTests {
         }
     }
 
-    @Test func paceIsFlippedWithRoundSteps() {
+    @Test func paceFitsTheValuesAndIsFlipped() {
         let axis = ChartAxis(.pace, values: [513, 560])
-        // Padded by 5 s to 508...565.
-        #expect(axis.ticks == [480, 510, 540, 570] || axis.ticks == [495, 525, 555, 585])
+        #expect(axis.ticks == [525, 540, 555])
         #expect(axis.bottom > axis.top)
-        #expect(axis.top <= 508 && axis.bottom >= 565)
-        #expect(ChartAxis(.pace, values: [500]).ticks == [495, 510])
-        #expect(ChartAxis(.pace, values: [400, 900]).ticks == [300, 600, 900, 1200])
+        #expect(abs((axis.top + axis.bottom) / 2 - 536.5) < 0.001)
+        #expect(abs(axis.bottom - axis.top - 47 * 1.16) < 0.001)
+    }
+
+    @Test func paceCoversAtLeastThirtySeconds() {
+        for values in [[500], [500, 501], [495, 505]] as [[Double]] {
+            let axis = ChartAxis(.pace, values: values)
+            #expect(abs(axis.bottom - axis.top - 30) < 0.001)
+        }
+        #expect(ChartAxis(.pace, values: [500]).ticks == [490, 500, 510])
+        #expect(ChartAxis(.pace, values: [465]).ticks == [460, 470])
+    }
+
+    @Test func sweepOfPaces() {
+        for fastest in stride(from: 240.0, through: 1500, by: 3.7) {
+            for spread in [0, 0.4, 3, 9, 17, 24, 25.9, 26, 31, 44, 59, 75, 100, 140, 200, 290, 450, 700, 1500] {
+                let slowest = fastest + spread
+                let axis = ChartAxis(.pace, values: [slowest, fastest])
+                check(axis, .pace)
+                let range = axis.bottom - axis.top
+                #expect(range >= 30 - 0.001)
+                // Clear of both edges, and most of the height unless the minimum applies.
+                #expect(fastest - axis.top >= range * 0.06)
+                #expect(axis.bottom - slowest >= range * 0.06)
+                if spread >= 26 { #expect(spread / range > 0.85) }
+            }
+        }
+    }
+
+    @Test(arguments: [Metric.distance, .elevation])
+    func sweepFromZero(_ metric: Metric) {
+        for scale in [1.0, 10, 100, 1000, 10_000] {
+            for step in stride(from: 0.0, through: 20, by: 0.01) {
+                let highest = step * scale
+                let axis = ChartAxis(metric, values: [0, highest])
+                check(axis, metric)
+                #expect(axis.bottom == 0)
+                #expect(axis.top >= highest)
+            }
+        }
+    }
+
+    /// Two or three round, evenly spaced labels inside the plot, no two reading the same.
+    private func check(_ axis: ChartAxis, _ metric: Metric, sourceLocation: SourceLocation = #_sourceLocation) {
+        let ticks = axis.ticks
+        #expect((2...3).contains(ticks.count), sourceLocation: sourceLocation)
+        guard ticks.count >= 2 else { return }
+        let gap = ticks[1] - ticks[0]
+        #expect(gap > 0, sourceLocation: sourceLocation)
+        #expect(zip(ticks.dropFirst(), ticks).allSatisfy { $0 - $1 == gap }, sourceLocation: sourceLocation)
+        #expect(ticks.allSatisfy { $0 == $0.rounded() }, sourceLocation: sourceLocation)
+        if metric == .pace {
+            #expect(ticks.allSatisfy { $0.truncatingRemainder(dividingBy: 5) == 0 }, sourceLocation: sourceLocation)
+        }
+        let plot = min(axis.bottom, axis.top)...max(axis.bottom, axis.top)
+        #expect(ticks.allSatisfy(plot.contains), sourceLocation: sourceLocation)
+        let labels = ticks.map { Format.axis($0, metric) }
+        #expect(Set(labels).count == labels.count, "\(labels)", sourceLocation: sourceLocation)
     }
 }

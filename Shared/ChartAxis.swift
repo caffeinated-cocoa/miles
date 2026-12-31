@@ -8,16 +8,20 @@ struct ChartAxis: Equatable {
 
     init(_ metric: Metric, values: [Double]) {
         if metric == .pace {
-            // Flipped, so that faster is higher. It doesn't start at 0.
+            // Flipped, so that faster is higher. It doesn't start at 0, and fits the values with a
+            // little room, but covers at least 30 seconds so that a tiny change doesn't look big.
             let low = values.min() ?? 0, high = values.max() ?? 0
-            let padding = max((high - low) * 0.1, 5)
-            func steps(_ step: Double) -> ClosedRange<Int> {
-                Int(((low - padding) / step).rounded(.down))...Int(((high + padding) / step).rounded(.up))
+            let range = max((high - low) * 1.16, 30)
+            top = (low + high - range) / 2
+            bottom = top + range
+            // Labels stay a little inside the plot. The smallest step with no more than three of
+            // them always has at least two.
+            let first = top + range * 0.05, last = bottom - range * 0.05
+            func steps(_ step: Double) -> [Double] {
+                stride(from: (first / step).rounded(.up) * step, through: last, by: step).map { $0 }
             }
-            let step = [15.0, 30, 60, 120, 300, 600].first { steps($0).count <= 4 } ?? 3600
-            ticks = steps(step).map { Double($0) * step }
-            bottom = ticks.last!
-            top = ticks.first!
+            ticks = [10.0, 15, 20, 30, 60, 120, 180, 240, 300, 600, 900, 1200, 1800]
+                .lazy.map(steps).first { $0.count <= 3 } ?? steps(3600)
         } else {
             // Up to three whole-number steps above 0.
             let third = max(values.max() ?? 0, 3) / 3
