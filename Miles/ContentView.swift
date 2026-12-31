@@ -3,6 +3,8 @@ import SwiftUI
 struct ContentView: View {
     let model: RunsModel
     @State var span: Span
+    /// The height between the large title and the bottom of the screen, with the title expanded.
+    @State private var height: CGFloat?
 
     var body: some View {
         NavigationStack {
@@ -10,7 +12,7 @@ struct ContentView: View {
                 if model.runs?.isEmpty == true {
                     ContentUnavailableView("No Runs", systemImage: "figure.run")
                 } else {
-                    stats
+                    scrollingStats
                 }
             }
             // Extends behind the title and the segmented control.
@@ -31,6 +33,23 @@ struct ContentView: View {
     private var share: ShareImage? {
         guard let runs = model.runs, !runs.isEmpty else { return nil }
         return ShareImage(span: span, runs: runs, now: model.now, calendar: .current)
+    }
+
+    /// The stats fill the screen, so scrolling only rubber-bands.
+    private var scrollingStats: some View {
+        GeometryReader { geometry in
+            ScrollView {
+                stats.frame(height: height ?? geometry.size.height)
+            }
+            .scrollBounceBehavior(.always)
+            .scrollIndicators(.hidden)
+            // A collapsing title makes more room, which must not stretch the cards. So keep the
+            // smallest height, the one with the title expanded.
+            .onChange(of: geometry.size.height, initial: true) { _, new in
+                // The first layout pass has no size yet.
+                if new > 0 { height = min(height ?? new, new) }
+            }
+        }
     }
 
     private var stats: some View {

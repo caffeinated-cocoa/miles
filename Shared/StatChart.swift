@@ -79,10 +79,10 @@ struct StatChart: View {
             }
         }
         .chartXSelection(value: $selection)
-        // The built-in gesture waits for a long press. This starts on the first sideways movement,
-        // and leaves vertical drags alone.
+        // The built-in gesture waits for a long press, and keeps the page from scrolling. This one
+        // starts on a short sideways drag. It waits long enough for a vertical drag to scroll.
         .chartGesture { proxy in
-            DragGesture(minimumDistance: 4)
+            DragGesture(minimumDistance: 15)
                 .updating($sideways) { drag, sideways, _ in
                     if sideways == nil {
                         sideways = abs(drag.translation.width) > abs(drag.translation.height)
