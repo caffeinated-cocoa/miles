@@ -24,7 +24,7 @@ struct ChartLines {
 
 /// The current period's line over the previous one.
 struct StatChart: View {
-    /// The column for the labels on the right, which the percent change lines up with.
+    /// The column for the labels on the right.
     static let labelWidth: CGFloat = 46
     static let labelFont = Font.caption2
 

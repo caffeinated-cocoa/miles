@@ -101,6 +101,11 @@ struct StatSection: View {
         lines = ChartLines(stat, span)
     }
 
+    private func numberFont(monospaced: Bool) -> Font {
+        let font = Font.system(compact ? .title : .largeTitle, design: .rounded, weight: .semibold)
+        return monospaced ? font.monospacedDigit() : font
+    }
+
     var body: some View {
         let day = runs == nil ? nil : selection.map { Inspection.day(at: $0, span, now: now, calendar: calendar) }
         let value = day.map {
@@ -112,24 +117,25 @@ struct StatSection: View {
                 Text(metric.title)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
-                HStack(alignment: .firstTextBaseline) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
                     // Blank while the first query runs.
                     Text(stat == nil && !failed ? " " : Format.value(value, metric, span: span))
-                        .font(.system(compact ? .title : .largeTitle, design: .rounded, weight: .semibold))
+                        // Digits of one width while dragging, so the date moves as little as possible.
+                        .font(numberFont(monospaced: day != nil))
                         .contentTransition(.numericText())
-                    Spacer(minLength: 8)
                     Group {
                         if let day {
+                            // Digits of one width, so the date moves as little as possible.
                             Text(Format.day(day, now: now, calendar: calendar))
+                                .monospacedDigit()
                                 .foregroundStyle(.secondary)
                         } else if let change = stat?.change {
                             ChangeLabel(change: change)
                         }
                     }
-                    .font(StatChart.labelFont.weight(.semibold))
-                    // Starts where the axis labels do. A longer date grows to the left.
-                    .fixedSize()
-                    .frame(minWidth: StatChart.labelWidth, alignment: .leading)
+                    // The size of the stat's label.
+                    .font(.subheadline.weight(.semibold))
+                    Spacer(minLength: 0)
                 }
                 .lineLimit(1)
             }
