@@ -38,6 +38,8 @@ struct StatChart: View {
     @Binding var selection: Date?
     /// Where to mark the inspected day.
     var marker: Date?
+    /// Only the top label and its grid line, over a baseline, for the share image.
+    var oneLabel = false
     /// Whether the drag under way set off sideways. It resets even if the drag is cancelled.
     @GestureState private var sideways: Bool?
 
@@ -102,11 +104,12 @@ struct StatChart: View {
         .chartXScale(domain: dates.lowerBound...dates.upperBound)
         .chartYScale(domain: [axis.bottom, axis.top])
         .chartYAxis {
-            AxisMarks(position: .trailing, values: axis.ticks) { mark in
+            AxisMarks(position: .trailing, values: oneLabel ? [axis.bottom, axis.top] : axis.ticks) { mark in
                 AxisGridLine()
                 AxisValueLabel {
                     // A fixed width lines up the three plots. Empty charts have no numbers.
-                    Text(values.isEmpty ? "" : Format.axis(mark.as(Double.self) ?? 0, metric))
+                    let value = mark.as(Double.self) ?? 0
+                    Text(values.isEmpty || (oneLabel && value != axis.top) ? "" : Format.axis(value, metric))
                         .font(Self.labelFont)
                         .frame(width: Self.labelWidth, alignment: .leading)
                 }

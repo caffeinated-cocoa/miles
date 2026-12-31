@@ -202,7 +202,8 @@ struct StatSection: View {
                 metric: metric, span: span, dates: Periods(span, now: now, calendar: calendar, in: period).current,
                 lines: lines, calendar: calendar, selection: $selection,
                 // The middle of the day, or now if that is still to come.
-                marker: day.map { min($0.addingTimeInterval(12 * 60 * 60), now) })
+                marker: day.map { min($0.addingTimeInterval(12 * 60 * 60), now) },
+                oneLabel: compact)
                 // Loaded data fades in over the empty chart, instead of its axes sliding.
                 .id(stat == nil)
                 .transition(.opacity)

@@ -43,14 +43,17 @@ private struct ShareCard: View {
                     metric: metric, span: image.span, period: image.period, runs: image.runs, now: image.now,
                     failed: false, calendar: image.calendar, compact: true)
                     .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
+                    .padding(.top, 10)
+                    // The month letters bring their own space below.
+                    .padding(.bottom, 3)
                     .frame(maxHeight: .infinity)
                     // A lift that shows on both ends of the gradient.
                     .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
         }
-        // Clear of Instagram's controls.
-        .padding(.vertical, 84)
+        // Starts where Instagram puts the profile row.
+        .padding(.top, 60)
+        .padding(.bottom, 40)
         .padding(.horizontal, 16)
         .frame(width: 360, height: 640)
         // The icon's gradient.
