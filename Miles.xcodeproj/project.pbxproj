@@ -1,0 +1,218 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 71;
+	objects = {
+		B10000000000000000000032 = {isa = PBXBuildFile; fileRef = B10000000000000000000015; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B10000000000000000000033 = {isa = PBXContainerItemProxy; containerPortal = B1000000000000000000005A; proxyType = 1; remoteGlobalIDString = B10000000000000000000002; remoteInfo = MilesWidgets; };
+		B10000000000000000000034 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (B10000000000000000000032, ); name = "Embed Foundation Extensions"; runOnlyForDeploymentPostprocessing = 0; };
+		B10000000000000000000035 = {isa = PBXTargetDependency; target = B10000000000000000000002; targetProxy = B10000000000000000000033; };
+		B10000000000000000000014 /* Miles.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Miles.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000015 /* MilesWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MilesWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000016 /* MilesTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MilesTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000028 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info.plist"; sourceTree = "<group>"; };
+		B10000000000000000000029 /* Widgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Widgets-Info.plist"; sourceTree = "<group>"; };
+		B1000000000000000000002A /* Miles.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Miles.entitlements"; sourceTree = "<group>"; };
+		B1000000000000000000002B /* MilesWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "MilesWidgets.entitlements"; sourceTree = "<group>"; };
+		B1000000000000000000000A /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Shared; sourceTree = "<group>"; };
+		B1000000000000000000000B /* Miles */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Miles; sourceTree = "<group>"; };
+		B1000000000000000000000C /* Widgets */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Widgets; sourceTree = "<group>"; };
+		B1000000000000000000000D /* Tests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Tests; sourceTree = "<group>"; };
+		B1000000000000000000001E = {isa = PBXGroup; children = (B1000000000000000000000A, B1000000000000000000000B, B1000000000000000000000C, B1000000000000000000000D, B10000000000000000000020, B1000000000000000000001F, ); sourceTree = "<group>"; };
+		B1000000000000000000001F = {isa = PBXGroup; children = (B10000000000000000000014, B10000000000000000000015, B10000000000000000000016, ); name = Products; sourceTree = "<group>"; };
+		B10000000000000000000020 = {isa = PBXGroup; children = (B10000000000000000000028, B10000000000000000000029, B1000000000000000000002A, B1000000000000000000002B, ); path = Config; sourceTree = "<group>"; };
+		B10000000000000000000001 /* Miles */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1000000000000000000003C;
+			buildPhases = (B10000000000000000000046, B10000000000000000000047, B10000000000000000000048, B10000000000000000000034, );
+			buildRules = ();
+			dependencies = (B10000000000000000000035, );
+			fileSystemSynchronizedGroups = (B1000000000000000000000A, B1000000000000000000000B, );
+			name = Miles;
+			productName = Miles;
+			productReference = B10000000000000000000014;
+			productType = "com.apple.product-type.application";
+		};
+		B10000000000000000000002 /* MilesWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1000000000000000000003D;
+			buildPhases = (B10000000000000000000049, B1000000000000000000004A, B1000000000000000000004B, );
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (B1000000000000000000000A, B1000000000000000000000C, );
+			name = MilesWidgets;
+			productName = MilesWidgets;
+			productReference = B10000000000000000000015;
+			productType = "com.apple.product-type.app-extension";
+		};
+		B10000000000000000000003 /* MilesTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1000000000000000000003E;
+			buildPhases = (B1000000000000000000004C, B1000000000000000000004D, B1000000000000000000004E, );
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (B1000000000000000000000A, B1000000000000000000000D, );
+			name = MilesTests;
+			productName = MilesTests;
+			productReference = B10000000000000000000016;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		B10000000000000000000046 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B10000000000000000000047 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B10000000000000000000048 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B10000000000000000000049 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B1000000000000000000004A = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B1000000000000000000004B = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B1000000000000000000004C = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B1000000000000000000004D = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B1000000000000000000004E = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B1000000000000000000005A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					B10000000000000000000001 = { CreatedOnToolsVersion = 27.0; };
+					B10000000000000000000002 = { CreatedOnToolsVersion = 27.0; };
+					B10000000000000000000003 = { CreatedOnToolsVersion = 27.0; };
+				};
+			};
+			buildConfigurationList = B1000000000000000000003F;
+			compatibilityVersion = "Xcode 16.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base, );
+			mainGroup = B1000000000000000000001E;
+			productRefGroup = B1000000000000000000001F;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (B10000000000000000000001, B10000000000000000000002, B10000000000000000000003, );
+		};
+		B10000000000000000000050 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 1.0;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		B10000000000000000000051 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 1.0;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		B1000000000000000000003F = {isa = XCConfigurationList; buildConfigurations = (B10000000000000000000050, B10000000000000000000051, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		B10000000000000000000052 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.caffeinatedcocoa.Miles;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/Miles.entitlements;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Config/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+			};
+			name = Debug;
+		};
+		B10000000000000000000053 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.caffeinatedcocoa.Miles;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/Miles.entitlements;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Config/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+			};
+			name = Release;
+		};
+		B1000000000000000000003C = {isa = XCConfigurationList; buildConfigurations = (B10000000000000000000052, B10000000000000000000053, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		B10000000000000000000054 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.caffeinatedcocoa.Miles.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				CODE_SIGN_ENTITLEMENTS = Config/MilesWidgets.entitlements;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Config/Widgets-Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		B10000000000000000000055 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.caffeinatedcocoa.Miles.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				CODE_SIGN_ENTITLEMENTS = Config/MilesWidgets.entitlements;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Config/Widgets-Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		B1000000000000000000003D = {isa = XCConfigurationList; buildConfigurations = (B10000000000000000000054, B10000000000000000000055, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		B10000000000000000000056 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.caffeinatedcocoa.Miles.Tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				GENERATE_INFOPLIST_FILE = YES;
+			};
+			name = Debug;
+		};
+		B10000000000000000000057 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.caffeinatedcocoa.Miles.Tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				GENERATE_INFOPLIST_FILE = YES;
+			};
+			name = Release;
+		};
+		B1000000000000000000003E = {isa = XCConfigurationList; buildConfigurations = (B10000000000000000000056, B10000000000000000000057, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+	};
+	rootObject = B1000000000000000000005A;
+}

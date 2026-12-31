@@ -1,0 +1,14 @@
+# Local build products
+DerivedData/
+.build/
+
+# macOS and Xcode local state
+.DS_Store
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM/
