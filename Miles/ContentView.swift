@@ -1,0 +1,95 @@
+import SwiftUI
+
+struct ContentView: View {
+    let model: RunsModel
+    @State var span: Span
+
+    var body: some View {
+        let noRuns = model.runs?.isEmpty == true
+
+        NavigationStack {
+            Group {
+                if noRuns {
+                    ContentUnavailableView("No Runs", systemImage: "figure.run")
+                } else {
+                    stats
+                }
+            }
+            .navigationTitle("Running")
+            .navigationSubtitle(noRuns ? "" : span.caption)
+            .toolbarTitleDisplayMode(.large)
+        }
+    }
+
+    private var stats: some View {
+        let calendar = Calendar.current
+        let dates = Periods(span, now: model.now, calendar: calendar).current
+
+        return VStack(spacing: 16) {
+            Picker("Time Range", selection: $span) {
+                ForEach(Span.allCases, id: \.self) { Text($0.title) }
+            }
+            .pickerStyle(.segmented)
+
+            ForEach(Metric.allCases, id: \.self) { metric in
+                StatSection(
+                    metric: metric, span: span, dates: dates,
+                    stat: model.runs.map { Stat(metric, span, runs: $0, now: model.now, calendar: calendar) },
+                    failed: model.failed, calendar: calendar)
+                    .frame(maxHeight: .infinity)
+            }
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+    }
+}
+
+private struct StatSection: View {
+    let metric: Metric
+    let span: Span
+    let dates: Range<Date>
+    let stat: Stat?
+    let failed: Bool
+    let calendar: Calendar
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(metric.title)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.secondary)
+                HStack(alignment: .firstTextBaseline) {
+                    // Blank while the first query runs.
+                    Text(stat == nil && !failed ? " " : Format.value(stat?.value, metric))
+                        .font(.system(.largeTitle, design: .rounded, weight: .semibold))
+                        .contentTransition(.numericText())
+                    Spacer()
+                    if let change = stat?.change { ChangeLabel(change: change) }
+                }
+                .lineLimit(1)
+            }
+            .accessibilityElement(children: .combine)
+
+            StatChart(metric: metric, span: span, dates: dates, stat: stat, calendar: calendar)
+        }
+    }
+}
+
+private struct ChangeLabel: View {
+    let change: Double
+
+    var body: some View {
+        let percent = Format.wholePercent(change)
+
+        HStack(spacing: 2) {
+            if percent != 0 {
+                Image(systemName: percent > 0 ? "arrow.up" : "arrow.down")
+                    .imageScale(.small)
+                    .accessibilityLabel(percent > 0 ? "Up" : "Down")
+            }
+            Text(Format.percent(change))
+        }
+        .font(.system(.headline, design: .rounded))
+        .foregroundStyle(percent > 0 ? Color.green : percent < 0 ? .red : .secondary)
+    }
+}
