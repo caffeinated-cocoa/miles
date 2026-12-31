@@ -97,11 +97,11 @@ struct EarlierPeriodTests {
     }
 
     @Test func runsNeededForAPickedPeriod() {
-        // March 2025, February before it, and the 30 days before that.
+        // March 2025 and February before it.
         let month = Periods(.month, now: now, calendar: la, in: date(2025, 3, 10))
-        #expect(month.needed(calendar: la) == date(2025, 1, 2, 0)..<date(2025, 4, 1, 0))
+        #expect(month.needed(calendar: la) == date(2025, 2, 1, 0)..<date(2025, 4, 1, 0))
         let year = Periods(.year, now: now, calendar: la, in: date(2022, 7, 1))
-        #expect(year.needed(calendar: la) == date(2020, 12, 2, 0)..<date(2023, 1, 1, 0))
+        #expect(year.needed(calendar: la) == date(2021, 1, 1, 0)..<date(2023, 1, 1, 0))
     }
 
     @Test func rollingOverToANewMonthAndYear() {

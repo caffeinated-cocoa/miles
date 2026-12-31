@@ -85,7 +85,7 @@ struct FixtureTests {
             LinePoint(date: date(2027, 1, 1, 0), value: 28),
         ])
         let pace = stat(.pace, .year, runs, now)
-        #expect(pace.current.map(\.date) == [date(2026, 1, 10), date(2026, 3, 3), now])
+        #expect(pace.current.map(\.date) == [date(2026, 1, 1, 0), date(2026, 1, 10), date(2026, 3, 3), now])
         #expect(pace.current.first?.value == 540)
         #expect(pace.current.last?.value == pace.value)
     }
@@ -216,104 +216,9 @@ struct PeriodTests {
     }
 
     @Test func earliestStart() {
-        // 30 days before the earliest previous period, for the pace line's head start.
-        #expect(Periods.earliestStart(now: date(2026, 6, 15), calendar: la) == date(2024, 5, 17, 0))
-        #expect(Periods.earliestStart(now: date(2026, 12, 31), calendar: la) == date(2024, 12, 2, 0))
-    }
-}
-
-/// Where the pace line starts with no runs in the 30 days before.
-struct PaceLineTests {
-    let now = date(2026, 6, 15)
-    /// The plan's worked example, as miles and seconds.
-    let example: [(Double, Double)] = [(1, 900), (4, 2400), (5, 2700), (5, 2700), (5, 2700), (10, 5000)]
-
-    /// The first `count` example runs on consecutive days.
-    func runs(_ count: Int, year: Int, month: Int) -> [Run] {
-        example.prefix(count).enumerated().map { day, run in
-            Run(start: date(year, month, day + 1), miles: run.0, feet: 0, seconds: run.1)
-        }
-    }
-
-    @Test(arguments: [Span.year, .past12], [4, 5, 6]) func longSpans(span: Span, count: Int) {
-        // Last period's runs, outside the 30 days before this one. They shift onto this month.
-        let month = span == .year ? 6 : 3
-        let both = runs(count, year: 2026, month: 6) + runs(count, year: 2025, month: month)
-        let pace = stat(.pace, span, both, now)
-        let first = count < 5 ? 1 : 5
-        let end = Periods(span, now: now, calendar: la).current.upperBound
-
-        #expect(pace.current.map(\.date) == (first...count).map { date(2026, 6, $0) } + [now])
-        #expect(pace.previous.map(\.date) == (first...count).map { date(2026, month, $0) } + [end])
-        for line in [pace.current, pace.previous] {
-            switch count {
-            case 4:
-                #expect(line.first?.value == 900)
-                #expect(close(line.last?.value, 8700.0 / 15))
-            case 5:
-                #expect(line.map(\.value) == [570, 570])
-            default:
-                #expect(line.first?.value == 570)
-                #expect(close(line.last?.value, 16_400.0 / 30))
-            }
-        }
-        // The headline and change still use every run.
-        #expect(pace.value == pace.current.last?.value)
-        #expect(close(pace.change, 0))
-    }
-
-    @Test(arguments: [4, 5, 6]) func monthStartsAtTheFirstRun(count: Int) {
-        let pace = stat(.pace, .month, runs(count, year: 2026, month: 6), now)
-        #expect(pace.current.map(\.date) == (1...count).map { date(2026, 6, $0) } + [now])
-        #expect(pace.current.first?.value == 900)
-        // Last month alone, with nothing before it.
-        let previous = stat(.pace, .month, runs(count, year: 2026, month: 5), now).previous
-        #expect(previous.map(\.date) == (1...count).map { date(2026, 6, $0) } + [date(2026, 7, 1, 0)])
-        #expect(previous.first?.value == 900)
-    }
-
-    @Test func workedExample() {
-        #expect(Format.value(stat(.pace, .year, runs(5, year: 2026, month: 6), now).current.first?.value, .pace)
-            == "9'30\"/mi")
-        let six = stat(.pace, .year, runs(6, year: 2026, month: 6), now)
-        #expect(Format.value(six.value, .pace) == "9'07\"/mi")
-    }
-
-    @Test func linesAreCountedSeparately() {
-        let pace = stat(.pace, .year, runs(4, year: 2026, month: 6) + runs(6, year: 2025, month: 6), now)
-        #expect(pace.current.first?.date == date(2026, 6, 1))
-        #expect(pace.previous.first?.date == date(2026, 6, 5))
-        // The previous runs before the cutoff still all count.
-        #expect(close(pace.change, (16_400.0 / 30 - 8700.0 / 15) / (16_400.0 / 30)))
-    }
-
-    @Test func runsWithoutDistanceDontCount() {
-        let treadmill = run(date(2026, 1, 1), 0, 0, 900)
-        let four = stat(.pace, .year, [treadmill] + runs(4, year: 2026, month: 6), now)
-        #expect(four.current.first?.date == date(2026, 6, 1))
-        let five = stat(.pace, .year, [treadmill] + runs(5, year: 2026, month: 6), now)
-        #expect(five.current.first == LinePoint(date: date(2026, 6, 5), value: 570))
-    }
-
-    @Test func countsRunsBeforeMergingStartTimes() {
-        // The 4th and 5th runs start together, so only four dates are left.
-        var same = runs(5, year: 2026, month: 6)
-        same[4] = run(date(2026, 6, 4), 5, 0, 2700)
-        let pace = stat(.pace, .year, same, now)
-        #expect(pace.current == [LinePoint(date: date(2026, 6, 4), value: 570), LinePoint(date: now, value: 570)])
-    }
-
-    @Test func otherMetricsStartAtZero() {
-        let distance = stat(.distance, .year, runs(6, year: 2026, month: 6), now)
-        #expect(distance.current.first == LinePoint(date: date(2026, 1, 1, 0), value: 0))
-        #expect(distance.current.count == 8)
-    }
-
-    @Test func axisFitsOnlyDrawnPoints() {
-        let pace = stat(.pace, .year, runs(6, year: 2026, month: 6), now)
-        let axis = ChartAxis(.pace, values: pace.current.map(\.value))
-        // The skipped 900 s/mi doesn't stretch it.
-        #expect(axis.bottom < 600)
+        // The start of the earliest previous period.
+        #expect(Periods.earliestStart(now: date(2026, 6, 15), calendar: la) == date(2024, 6, 16, 0))
+        #expect(Periods.earliestStart(now: date(2026, 12, 31), calendar: la) == date(2025, 1, 1, 0))
     }
 }
 
@@ -370,7 +275,7 @@ struct DataTests {
     @Test func runsWithoutDistanceAreSkippedForPace() {
         let runs = [run(date(2026, 1, 2), 0, 40, 900), run(date(2026, 1, 3), 2, 0, 1000)]
         #expect(stat(.pace, .year, runs, now).value == 500)
-        #expect(stat(.pace, .year, runs, now).current.map(\.date) == [date(2026, 1, 3), now])
+        #expect(stat(.pace, .year, runs, now).current.map(\.date) == [date(2026, 1, 1, 0), date(2026, 1, 3), now])
         #expect(stat(.elevation, .year, runs, now).value == 40)
     }
 
