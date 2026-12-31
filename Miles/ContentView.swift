@@ -172,6 +172,8 @@ struct StatSection: View {
                         } else if loading == slow {
                             Text(Format.value(placeholder, metric, span: span))
                                 .redacted(reason: .placeholder)
+                                // Or VoiceOver would read the made-up number.
+                                .accessibilityHidden(true)
                         } else {
                             Text(" ")
                         }
