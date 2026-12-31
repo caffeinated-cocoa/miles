@@ -108,7 +108,8 @@ struct StatChart: View {
         .chartYScale(domain: [axis.bottom, axis.top])
         .chartYAxis {
             AxisMarks(position: .trailing, values: axis.ticks) { mark in
-                AxisGridLine()
+                // Fainter than the standard line, to stay behind the previous period's.
+                AxisGridLine().foregroundStyle(.white.opacity(0.12))
                 AxisValueLabel {
                     // One width lines up the three plots. Empty charts have no numbers.
                     let value = mark.as(Double.self) ?? 0
