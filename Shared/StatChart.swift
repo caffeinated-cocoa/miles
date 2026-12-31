@@ -54,7 +54,7 @@ struct StatChart: View {
         let axis = ChartAxis(metric, values: values + room)
 
         Chart {
-            ForEach(bars ?? []) { bar in marks(bar, bottom: axis.bottom) }
+            ForEach(bars ?? []) { bar in marks(bar, axis) }
             ForEach(current, id: \.date) { point in
                 AreaMark(x: .value("Date", point.date),
                          yStart: .value("Base", axis.bottom),
@@ -142,7 +142,8 @@ struct StatChart: View {
     /// This period's bar, in full color as far as the last one's. Beyond that is a lighter tip where
     /// this period is faster, or the rest of the last one's bar, dimmed, where it is slower.
     @ChartContentBuilder
-    private func marks(_ bar: PaceBar, bottom: Double) -> some ChartContent {
+    private func marks(_ bar: PaceBar, _ axis: ChartAxis) -> some ChartContent {
+        let bottom = axis.bottom
         let faded = selectedBar != nil && selectedBar != bar
         let shade = faded ? 0.55 : 0
         let color = metric.color.mix(with: .black, by: shade)
@@ -151,8 +152,13 @@ struct StatChart: View {
         let previous = metric.color.mix(
             with: Color(.secondarySystemGroupedBackground), by: faded ? 0.85 : 0.65, in: .device)
         if let value = bar.value, let before = bar.previous, value < before {
-            mark(bar, to: value, bottom: bottom, tip)
-            mark(bar, to: before, bottom: bottom, color)
+            // A short fade, about 6 points, softens the step from the tip to the rest.
+            let height = bottom - value
+            let step = (before - value) / height, fade = (bottom - axis.top) * 0.03 / height
+            mark(bar, to: value, bottom: bottom, LinearGradient(
+                stops: [.init(color: tip, location: max(step - fade, 0)),
+                        .init(color: color, location: min(step + fade, 1))],
+                startPoint: .top, endPoint: .bottom))
         } else {
             mark(bar, to: bar.previous, bottom: bottom, previous)
             mark(bar, to: bar.value, bottom: bottom, color)
@@ -160,13 +166,15 @@ struct StatChart: View {
     }
 
     @ChartContentBuilder
-    private func mark(_ bar: PaceBar, to pace: Double?, bottom: Double, _ color: Color) -> some ChartContent {
+    private func mark(
+        _ bar: PaceBar, to pace: Double?, bottom: Double, _ style: some ShapeStyle
+    ) -> some ChartContent {
         if let pace {
             let gap = bar.dates.upperBound.timeIntervalSince(bar.dates.lowerBound) * 0.12
             RectangleMark(xStart: .value("Start", bar.dates.lowerBound.addingTimeInterval(gap)),
                           xEnd: .value("End", bar.dates.upperBound.addingTimeInterval(-gap)),
                           yStart: .value("Base", bottom), yEnd: .value(metric.title, pace))
-                .foregroundStyle(color)
+                .foregroundStyle(style)
                 .cornerRadius(3)
         }
     }
