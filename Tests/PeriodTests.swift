@@ -79,15 +79,29 @@ struct EarlierPeriodTests {
     }
 
     @Test func availablePeriods() {
-        #expect(Periods.available(.year, runs: runs, now: now, calendar: la)
+        let oldest = date(2025, 2, 1)
+        #expect(Periods.available(.year, oldest: oldest, now: now, calendar: la)
             == [date(2026, 1, 1, 0), date(2025, 1, 1, 0)])
-        #expect(Periods.available(.month, runs: runs, now: now, calendar: la)
-            == [date(2026, 6, 1, 0), date(2026, 3, 1, 0), date(2026, 1, 1, 0), date(2025, 12, 1, 0),
-                date(2025, 6, 1, 0), date(2025, 2, 1, 0)])
-        #expect(Periods.available(.past12, runs: runs, now: now, calendar: la).isEmpty)
-        // The current period is listed with no runs, and a future run is not.
-        #expect(Periods.available(.year, runs: [], now: now, calendar: la) == [date(2026, 1, 1, 0)])
-        #expect(Periods.available(.year, runs: [run(date(2027, 1, 1))], now: now, calendar: la) == [date(2026, 1, 1, 0)])
+        // Every month from the first run to now, with or without runs.
+        let months = Periods.available(.month, oldest: oldest, now: now, calendar: la)
+        #expect(months.count == 17)
+        #expect(months.first == date(2026, 6, 1, 0))
+        #expect(months.last == date(2025, 2, 1, 0))
+        #expect(months.contains(date(2026, 2, 1, 0)))
+        #expect(Periods.available(.past12, oldest: oldest, now: now, calendar: la).isEmpty)
+        // The current period is listed with no runs, and a future run adds nothing.
+        #expect(Periods.available(.year, oldest: nil, now: now, calendar: la) == [date(2026, 1, 1, 0)])
+        #expect(Periods.available(.year, oldest: date(2027, 1, 1), now: now, calendar: la) == [date(2026, 1, 1, 0)])
+        // A year with no runs between two with them.
+        #expect(Periods.available(.year, oldest: date(2023, 12, 31, 23), now: now, calendar: la).count == 4)
+    }
+
+    @Test func runsNeededForAPickedPeriod() {
+        // March 2025, February before it, and the 30 days before that.
+        let month = Periods(.month, now: now, calendar: la, in: date(2025, 3, 10))
+        #expect(month.needed(calendar: la) == date(2025, 1, 2, 0)..<date(2025, 4, 1, 0))
+        let year = Periods(.year, now: now, calendar: la, in: date(2022, 7, 1))
+        #expect(year.needed(calendar: la) == date(2020, 12, 2, 0)..<date(2023, 1, 1, 0))
     }
 
     @Test func rollingOverToANewMonthAndYear() {

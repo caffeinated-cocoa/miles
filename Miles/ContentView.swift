@@ -13,7 +13,7 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if model.runs?.isEmpty == true {
+                if model.noRuns {
                     ContentUnavailableView("No Runs", systemImage: "figure.run")
                 } else {
                     scrollingStats
@@ -24,21 +24,24 @@ struct ContentView: View {
             .navigationTitle("Running")
             .toolbarTitleDisplayMode(.large)
             .toolbar {
-                if model.runs?.isEmpty != true {
+                if !model.noRuns {
                     ToolbarItem(placement: .largeSubtitle) {
                         PeriodCaption(
-                            span: span, runs: model.runs ?? [], now: model.now, calendar: .current,
+                            span: span, starts: span == .year ? model.years : model.months,
+                            now: model.now, calendar: .current,
                             period: span == .year ? $year : $month)
                             // Under the title's leading edge. A custom subtitle is centered otherwise.
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                }
-                if let share {
                     ToolbarItem(placement: .topBarTrailing) {
                         ShareLink(item: share, preview: SharePreview("Running", image: share))
+                            .disabled(model.runs(span, in: period) == nil)
                     }
                 }
             }
+        }
+        .onChange(of: Shown(span: span, period: period, now: model.now), initial: true) {
+            model.show(span, in: period)
         }
         // A widget always shows the current period.
         .onOpenURL { url in
@@ -56,10 +59,18 @@ struct ContentView: View {
         }
     }
 
-    /// The selected time range as an image, once there are runs to show.
-    private var share: ShareImage? {
-        guard let runs = model.runs, !runs.isEmpty else { return nil }
-        return ShareImage(span: span, period: period, runs: runs, now: model.now, calendar: .current)
+    /// What is on screen, so the model can read it.
+    private struct Shown: Equatable {
+        let span: Span
+        let period: Date?
+        let now: Date
+    }
+
+    /// The selected time range as an image. It is only rendered when it is shared.
+    private var share: ShareImage {
+        ShareImage(
+            span: span, period: period, runs: model.runs(span, in: period) ?? [], now: model.now,
+            calendar: .current)
     }
 
     /// The stats fill the screen, so scrolling only rubber-bands.
@@ -88,8 +99,8 @@ struct ContentView: View {
 
             ForEach(Metric.allCases, id: \.self) { metric in
                 StatSection(
-                    metric: metric, span: span, period: period, runs: model.runs, now: model.now,
-                    failed: model.failed, calendar: .current)
+                    metric: metric, span: span, period: period, runs: model.runs(span, in: period),
+                    now: model.now, failed: model.failed(span, in: period), calendar: .current)
                     .padding(12)
                     .frame(maxHeight: .infinity)
                     .background(
@@ -116,6 +127,13 @@ struct StatSection: View {
     private let lines: ChartLines
     /// The date under a finger. It redraws only this card.
     @State private var selection: Date?
+    /// The time range that has been loading for long enough to show a placeholder.
+    @State private var slow: LoadingRange?
+
+    private struct LoadingRange: Equatable {
+        let span: Span
+        let period: Date?
+    }
 
     init(
         metric: Metric, span: Span, period: Date?, runs: [Run]?, now: Date, failed: Bool, calendar: Calendar,
@@ -146,17 +164,28 @@ struct StatSection: View {
             Inspection.value(metric, span, runs: runs ?? [], day: $0, now: now, calendar: calendar, in: period)
         } ?? stat?.value
 
+        let loading = stat == nil && !failed ? LoadingRange(span: span, period: period) : nil
+
         VStack(alignment: .leading, spacing: compact ? 4 : 8) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(metric.title)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    // Blank while the first query runs.
-                    Text(stat == nil && !failed ? " " : Format.value(value, metric, span: span))
-                        // Digits of one width while dragging, so the date moves as little as possible.
-                        .font(numberFont(monospaced: day != nil))
-                        .contentTransition(.numericText())
+                    // Blank for the first quarter second of loading, then a placeholder.
+                    Group {
+                        if loading == nil {
+                            Text(Format.value(value, metric, span: span))
+                                .contentTransition(.numericText())
+                        } else if loading == slow {
+                            Text(Format.value(placeholder, metric, span: span))
+                                .redacted(reason: .placeholder)
+                        } else {
+                            Text(" ")
+                        }
+                    }
+                    // Digits of one width while dragging, so the date moves as little as possible.
+                    .font(numberFont(monospaced: day != nil))
                     Group {
                         if let day {
                             // Digits of one width, so the date moves as little as possible.
@@ -180,6 +209,25 @@ struct StatSection: View {
                 lines: lines, calendar: calendar, selection: $selection,
                 // The middle of the day, or now if that is still to come.
                 marker: day.map { min($0.addingTimeInterval(12 * 60 * 60), now) })
+                // Loaded data fades in over the empty chart, instead of its axes sliding.
+                .id(stat == nil)
+                .transition(.opacity)
+        }
+        .task(id: loading) {
+            guard let loading else { return }
+            do {
+                try await Task.sleep(for: .milliseconds(250))
+                withAnimation { slow = loading }
+            } catch {}
+        }
+    }
+
+    /// A typical value, for the placeholder to take its width from.
+    private var placeholder: Double {
+        switch metric {
+        case .distance: 888
+        case .elevation: 8888
+        case .pace: 528
         }
     }
 }

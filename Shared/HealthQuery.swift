@@ -3,23 +3,30 @@ import HealthKit
 enum HealthQuery {
     static let readTypes: Set<HKObjectType> = [.workoutType(), HKQuantityType(.distanceWalkingRunning)]
 
-    /// Running workouts back to the earliest previous period.
+    /// Running workouts for every current period.
     static func workouts(from store: HKHealthStore, now: Date, calendar: Calendar) async throws -> [HKWorkout] {
         try await workouts(from: store, matching: HKQuery.predicateForSamples(
             withStart: Periods.earliestStart(now: now, calendar: calendar), end: nil, options: .strictStartDate))
     }
 
-    /// Everything before that, for the earlier years and months. It can overlap a little.
-    static func olderWorkouts(from store: HKHealthStore, before date: Date) async throws -> [HKWorkout] {
-        try await workouts(from: store, matching: HKQuery.predicateForSamples(withStart: nil, end: date))
+    /// Running workouts that start in `dates`, for an earlier period.
+    static func workouts(from store: HKHealthStore, in dates: Range<Date>) async throws -> [HKWorkout] {
+        try await workouts(from: store, matching: HKQuery.predicateForSamples(
+            withStart: dates.lowerBound, end: dates.upperBound, options: .strictStartDate))
     }
 
-    private static func workouts(from store: HKHealthStore, matching dates: NSPredicate) async throws -> [HKWorkout] {
-        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            HKQuery.predicateForWorkouts(with: .running), dates,
-        ])
+    /// The first running workout there is, which is where the lists of years and months begin.
+    static func oldestWorkout(from store: HKHealthStore) async throws -> HKWorkout? {
+        try await workouts(from: store, matching: nil, limit: 1).first
+    }
+
+    private static func workouts(
+        from store: HKHealthStore, matching dates: NSPredicate?, limit: Int? = nil
+    ) async throws -> [HKWorkout] {
+        let running = HKQuery.predicateForWorkouts(with: .running)
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [running] + (dates.map { [$0] } ?? []))
         let descriptor = HKSampleQueryDescriptor(
-            predicates: [.workout(predicate)], sortDescriptors: [SortDescriptor(\.startDate)])
+            predicates: [.workout(predicate)], sortDescriptors: [SortDescriptor(\.startDate)], limit: limit)
         return try await descriptor.result(for: store)
     }
 }

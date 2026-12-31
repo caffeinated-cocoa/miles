@@ -3,7 +3,8 @@ import SwiftUI
 /// Names the period shown, under the large title. For a month or year it opens a menu of earlier ones.
 struct PeriodCaption: View {
     let span: Span
-    let runs: [Run]
+    /// The years or months to choose from, newest first.
+    let starts: [Date]
     let now: Date
     let calendar: Calendar
     @Binding var period: Date?
@@ -39,7 +40,6 @@ struct PeriodCaption: View {
     }
 
     @ViewBuilder private var choices: some View {
-        let starts = Periods.available(span, runs: runs, now: now, calendar: calendar)
         if span == .year {
             picker(starts) { Format.dates(.year, now: now, calendar: calendar, in: $0) }
         } else {

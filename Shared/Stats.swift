@@ -45,12 +45,17 @@ struct Periods: Equatable {
         }
     }
 
-    /// The start of each year or month that has runs, and of the current one, newest first.
-    static func available(_ span: Span, runs: [Run], now: Date, calendar: Calendar) -> [Date] {
+    /// The start of every year or month from the oldest run to now, newest first.
+    static func available(_ span: Span, oldest: Date?, now: Date, calendar: Calendar) -> [Date] {
         guard span != .past12 else { return [] }
         let unit: Calendar.Component = span == .year ? .year : .month
-        let dates = runs.map(\.start).filter { $0 <= now } + [now]
-        return Set(dates.map { calendar.dateInterval(of: unit, for: $0)!.start }).sorted(by: >)
+        let first = calendar.dateInterval(of: unit, for: min(oldest ?? now, now))!.start
+        var starts = [calendar.dateInterval(of: unit, for: now)!.start]
+        while starts[starts.count - 1] > first {
+            let before = calendar.date(byAdding: unit, value: -1, to: starts[starts.count - 1])!
+            starts.append(calendar.dateInterval(of: unit, for: before)!.start)
+        }
+        return starts
     }
 
     /// Where the pace line's head start begins, 30 days before a period.
