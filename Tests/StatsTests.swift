@@ -221,6 +221,104 @@ struct PeriodTests {
     }
 }
 
+/// Where the pace line starts.
+struct PaceLineTests {
+    let now = date(2026, 6, 15)
+    /// The plan's worked example, as miles and seconds.
+    let example: [(Double, Double)] = [(1, 900), (4, 2400), (5, 2700), (5, 2700), (5, 2700), (10, 5000)]
+
+    /// The first `count` example runs on consecutive days.
+    func runs(_ count: Int, year: Int, month: Int) -> [Run] {
+        example.prefix(count).enumerated().map { day, run in
+            Run(start: date(year, month, day + 1), miles: run.0, feet: 0, seconds: run.1)
+        }
+    }
+
+    /// Where the previous period's runs go, so that they shift onto June 2026.
+    func previousMonth(_ span: Span) -> (year: Int, month: Int) {
+        span == .month ? (2026, 5) : (2025, 6)
+    }
+
+    @Test(arguments: [Span.year, .past12], [4, 5, 6]) func longSpans(span: Span, count: Int) {
+        let earlier = previousMonth(span)
+        let both = runs(count, year: 2026, month: 6) + runs(count, year: earlier.year, month: earlier.month)
+        let pace = stat(.pace, span, both, now)
+        let first = count < 5 ? 1 : 5
+        let end = Periods(span, now: now, calendar: la).current.upperBound
+
+        #expect(pace.current.map(\.date) == (first...count).map { date(2026, 6, $0) } + [now])
+        #expect(pace.previous.map(\.date) == (first...count).map { date(2026, 6, $0) } + [end])
+        for line in [pace.current, pace.previous] {
+            switch count {
+            case 4:
+                #expect(line.first?.value == 900)
+                #expect(close(line.last?.value, 8700.0 / 15))
+            case 5:
+                #expect(line.map(\.value) == [570, 570])
+            default:
+                #expect(line.first?.value == 570)
+                #expect(close(line.last?.value, 16_400.0 / 30))
+            }
+        }
+        // The headline and change still use every run.
+        #expect(pace.value == pace.current.last?.value)
+        #expect(close(pace.change, 0))
+    }
+
+    @Test(arguments: [4, 5, 6]) func monthStartsAtTheFirstRun(count: Int) {
+        let both = runs(count, year: 2026, month: 6) + runs(count, year: 2026, month: 5)
+        let pace = stat(.pace, .month, both, now)
+        #expect(pace.current.map(\.date) == (1...count).map { date(2026, 6, $0) } + [now])
+        #expect(pace.previous.map(\.date) == (1...count).map { date(2026, 6, $0) } + [date(2026, 7, 1, 0)])
+        #expect(pace.current.first?.value == 900)
+        #expect(pace.previous.first?.value == 900)
+    }
+
+    @Test func workedExample() {
+        #expect(Format.value(stat(.pace, .year, runs(5, year: 2026, month: 6), now).current.first?.value, .pace)
+            == "9'30\"/mi")
+        let six = stat(.pace, .year, runs(6, year: 2026, month: 6), now)
+        #expect(Format.value(six.value, .pace) == "9'07\"/mi")
+    }
+
+    @Test func linesAreCountedSeparately() {
+        let pace = stat(.pace, .year, runs(4, year: 2026, month: 6) + runs(6, year: 2025, month: 6), now)
+        #expect(pace.current.first?.date == date(2026, 6, 1))
+        #expect(pace.previous.first?.date == date(2026, 6, 5))
+        // The previous runs before the cutoff still all count.
+        #expect(close(pace.change, (16_400.0 / 30 - 8700.0 / 15) / (16_400.0 / 30)))
+    }
+
+    @Test func runsWithoutDistanceDontCount() {
+        let treadmill = run(date(2026, 1, 1), 0, 0, 900)
+        let four = stat(.pace, .year, [treadmill] + runs(4, year: 2026, month: 6), now)
+        #expect(four.current.first?.date == date(2026, 6, 1))
+        let five = stat(.pace, .year, [treadmill] + runs(5, year: 2026, month: 6), now)
+        #expect(five.current.first == LinePoint(date: date(2026, 6, 5), value: 570))
+    }
+
+    @Test func countsRunsBeforeMergingStartTimes() {
+        // The 4th and 5th runs start together, so only four dates are left.
+        var same = runs(5, year: 2026, month: 6)
+        same[4] = run(date(2026, 6, 4), 5, 0, 2700)
+        let pace = stat(.pace, .year, same, now)
+        #expect(pace.current == [LinePoint(date: date(2026, 6, 4), value: 570), LinePoint(date: now, value: 570)])
+    }
+
+    @Test func otherMetricsStartAtZero() {
+        let distance = stat(.distance, .year, runs(6, year: 2026, month: 6), now)
+        #expect(distance.current.first == LinePoint(date: date(2026, 1, 1, 0), value: 0))
+        #expect(distance.current.count == 8)
+    }
+
+    @Test func axisFitsOnlyDrawnPoints() {
+        let pace = stat(.pace, .year, runs(6, year: 2026, month: 6), now)
+        let axis = ChartAxis(.pace, values: pace.current.map(\.value))
+        // The skipped 900 s/mi doesn't stretch it.
+        #expect(axis.bottom < 600)
+    }
+}
+
 struct DataTests {
     let now = date(2026, 6, 15)
 
@@ -269,6 +367,17 @@ struct DataTests {
         #expect(stat(.elevation, .year, runs, now).value == 40)
     }
 
+    @Test func indoorAndOutdoorBothCount() {
+        // An indoor run has no elevation.
+        let outdoor = run(date(2026, 6, 2), 4, 300, 2000)
+        let indoor = run(date(2026, 6, 3), 6, 0, 3600)
+        for span in Span.allCases {
+            #expect(stat(.distance, span, [outdoor, indoor], now).value == 10)
+            #expect(stat(.elevation, span, [outdoor, indoor], now).value == 300)
+            #expect(stat(.pace, span, [outdoor, indoor], now).value == 560)
+        }
+    }
+
     @Test func paceIsTotalsNotAnAverage() {
         let runs = [run(date(2026, 1, 2), 1, 0, 600), run(date(2026, 1, 3), 9, 0, 4500)]
         #expect(stat(.pace, .year, runs, now).value == 510)
@@ -289,6 +398,12 @@ struct DataTests {
         #expect(distance.current == [
             LinePoint(date: date(2026, 1, 1, 0), value: 2), LinePoint(date: now, value: 5),
         ])
+    }
+
+    @Test(arguments: [date(2026, 12, 30), date(2026, 6, 15), date(2027, 1, 2)]) func demoMixesInIndoorRuns(now: Date) {
+        let runs = DemoRuns.make(now: now, calendar: la)
+        #expect(runs.contains { $0.feet == 0 })
+        #expect(runs.contains { $0.feet > 0 })
     }
 
     @Test func randomRunsMatchBruteForce() {

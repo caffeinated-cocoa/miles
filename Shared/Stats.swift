@@ -73,13 +73,19 @@ struct Stat: Equatable {
             change = nil
         }
 
-        self.current = Self.line(metric, runs: current, from: periods.current.lowerBound, to: now)
+        // Pace is noisy early on, so a long span's line waits for a few runs.
+        let firstPaceRun = span == .month ? 1 : 5
+        self.current = Self.line(
+            metric, runs: current, from: periods.current.lowerBound, to: now, firstPaceRun: firstPaceRun)
         self.previous = Self.shift(
-            Self.line(metric, runs: previous, from: periods.previous.lowerBound, to: periods.previous.upperBound),
+            Self.line(metric, runs: previous, from: periods.previous.lowerBound, to: periods.previous.upperBound,
+                      firstPaceRun: firstPaceRun),
             span, periods, calendar)
     }
 
-    private static func line(_ metric: Metric, runs: [Run], from start: Date, to end: Date) -> [LinePoint] {
+    private static func line(
+        _ metric: Metric, runs: [Run], from start: Date, to end: Date, firstPaceRun: Int
+    ) -> [LinePoint] {
         var points: [LinePoint] = []
         func add(_ date: Date, _ value: Double) {
             if points.last?.date == date { points.removeLast() }
@@ -87,10 +93,20 @@ struct Stat: Equatable {
         }
 
         var totals = Totals([])
-        if metric != .pace { add(start, 0) }
+        var skipped = 0
+        if metric == .pace {
+            // With too few runs to skip any, the line starts at the first.
+            if runs.count(where: { $0.miles > 0 }) >= firstPaceRun { skipped = firstPaceRun - 1 }
+        } else {
+            add(start, 0)
+        }
         for run in runs where metric != .pace || run.miles > 0 {
             totals.add(run)
-            if let value = totals.value(metric) { add(run.start, value) }
+            if skipped > 0 {
+                skipped -= 1
+            } else if let value = totals.value(metric) {
+                add(run.start, value)
+            }
         }
         if let value = totals.value(metric) { add(end, value) }
         return points
