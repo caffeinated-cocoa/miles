@@ -38,6 +38,8 @@ struct DistanceView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         // Dark even when the phone is light.
         .environment(\.colorScheme, .dark)
+        // Opens the app on the current year.
+        .widgetURL(URL(string: "miles://year"))
         .containerBackground(for: .widget) {
             Color(.secondarySystemGroupedBackground)
                 .environment(\.colorScheme, .dark)

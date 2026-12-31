@@ -5,6 +5,8 @@ import UniformTypeIdentifiers
 /// The selected time range as a 1080×1920 PNG, rendered in memory when it is shared.
 struct ShareImage: Transferable {
     let span: Span
+    /// A date in an earlier year or month, or nil for the current one.
+    let period: Date?
     let runs: [Run]
     let now: Date
     let calendar: Calendar
@@ -32,13 +34,13 @@ private struct ShareCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Running")
                     .font(.title.bold())
-                Text(Format.dates(image.span, now: image.now, calendar: image.calendar))
+                Text(Format.dates(image.span, now: image.now, calendar: image.calendar, in: image.period))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
             }
             ForEach(Metric.allCases, id: \.self) { metric in
                 StatSection(
-                    metric: metric, span: image.span, runs: image.runs, now: image.now,
+                    metric: metric, span: image.span, period: image.period, runs: image.runs, now: image.now,
                     failed: false, calendar: image.calendar, compact: true)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)

@@ -35,19 +35,20 @@ enum Format {
     }
 
     /// The dates a share image covers, so that it still makes sense later.
-    static func dates(_ span: Span, now: Date, calendar: Calendar) -> String {
-        let start = Periods(span, now: now, calendar: calendar).current.lowerBound
+    static func dates(_ span: Span, now: Date, calendar: Calendar, in period: Date? = nil) -> String {
+        let start = Periods(span, now: now, calendar: calendar, in: period).current.lowerBound
         return switch span {
-        case .month: string(now, "MMMM yyyy", calendar)
-        case .year: string(now, "yyyy", calendar)
+        case .month: string(start, "MMMM yyyy", calendar)
+        case .year: string(start, "yyyy", calendar)
         case .past12: "\(string(start, "MMM yyyy", calendar)) – \(string(now, "MMM yyyy", calendar))"
         }
     }
 
-    /// A day being inspected, with its year only if that isn't this one.
-    static func day(_ date: Date, now: Date, calendar: Calendar) -> String {
-        let thisYear = calendar.isDate(date, equalTo: now, toGranularity: .year)
-        return string(date, thisYear ? "MMM d" : "MMM d, yyyy", calendar)
+    /// A day being inspected. Past 12 months gives the year if it isn't this one,
+    /// and the other spans leave it to the caption.
+    static func day(_ date: Date, now: Date, calendar: Calendar, span: Span = .past12) -> String {
+        let plain = span != .past12 || calendar.isDate(date, equalTo: now, toGranularity: .year)
+        return string(date, plain ? "MMM d" : "MMM d, yyyy", calendar)
     }
 
     private static func string(_ date: Date, _ format: String, _ calendar: Calendar) -> String {

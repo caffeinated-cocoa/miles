@@ -7,7 +7,9 @@ struct Periods: Equatable {
     /// Previous runs up to here are what the headline is compared with.
     let cutoff: Date
 
-    init(_ span: Span, now: Date, calendar: Calendar) {
+    /// `period` is any date in an earlier year or month. Nil, or a date in the current one,
+    /// means the current period. Past 12 months always ends today.
+    init(_ span: Span, now: Date, calendar: Calendar, in period: Date? = nil) {
         func add(_ component: Calendar.Component, _ value: Int, to date: Date) -> Date {
             calendar.date(byAdding: component, value: value, to: date)!
         }
@@ -15,11 +17,16 @@ struct Periods: Equatable {
         switch span {
         case .year, .month:
             let unit: Calendar.Component = span == .year ? .year : .month
-            let interval = calendar.dateInterval(of: unit, for: now)!
+            let shown = calendar.dateInterval(of: unit, for: period ?? now)!
+            // An earlier period is complete, and is compared with all of the one before it.
+            let complete = shown.end <= now
+            let interval = complete ? shown : calendar.dateInterval(of: unit, for: now)!
             let previousStart = calendar.dateInterval(of: unit, for: add(unit, -1, to: interval.start))!.start
             current = interval.start..<interval.end
             previous = previousStart..<interval.start
-            if span == .year {
+            if complete {
+                cutoff = interval.start
+            } else if span == .year {
                 cutoff = add(.year, -1, to: now)
             } else {
                 // The same day and time last month, or that month's end if it is too short.
@@ -38,7 +45,15 @@ struct Periods: Equatable {
         }
     }
 
-    /// The oldest date any span needs.
+    /// The start of each year or month that has runs, and of the current one, newest first.
+    static func available(_ span: Span, runs: [Run], now: Date, calendar: Calendar) -> [Date] {
+        guard span != .past12 else { return [] }
+        let unit: Calendar.Component = span == .year ? .year : .month
+        let dates = runs.map(\.start).filter { $0 <= now } + [now]
+        return Set(dates.map { calendar.dateInterval(of: unit, for: $0)!.start }).sorted(by: >)
+    }
+
+    /// The oldest date any span needs for its current period.
     static func earliestStart(now: Date, calendar: Calendar) -> Date {
         Span.allCases.map { Periods($0, now: now, calendar: calendar).previous.lowerBound }.min()!
     }
@@ -59,8 +74,8 @@ struct Stat: Equatable {
     /// Shifted onto the current period's dates.
     let previous: [LinePoint]
 
-    init(_ metric: Metric, _ span: Span, runs: [Run], now: Date, calendar: Calendar) {
-        let periods = Periods(span, now: now, calendar: calendar)
+    init(_ metric: Metric, _ span: Span, runs: [Run], now: Date, calendar: Calendar, in period: Date? = nil) {
+        let periods = Periods(span, now: now, calendar: calendar, in: period)
         let sorted = runs.sorted { $0.start < $1.start }
         let current = sorted.filter { periods.current.contains($0.start) && $0.start <= now }
         let previous = sorted.filter { periods.previous.contains($0.start) }
@@ -76,7 +91,8 @@ struct Stat: Equatable {
         // Pace is noisy early on, so a long span's line waits for a few runs.
         let firstPaceRun = span == .month ? 1 : 5
         self.current = Self.line(
-            metric, runs: current, from: periods.current.lowerBound, to: now, firstPaceRun: firstPaceRun)
+            metric, runs: current, from: periods.current.lowerBound, to: min(now, periods.current.upperBound),
+            firstPaceRun: firstPaceRun)
         self.previous = Self.shift(
             Self.line(metric, runs: previous, from: periods.previous.lowerBound, to: periods.previous.upperBound,
                       firstPaceRun: firstPaceRun),

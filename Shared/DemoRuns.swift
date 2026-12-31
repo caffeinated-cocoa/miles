@@ -2,11 +2,11 @@ import Foundation
 
 /// Made-up runs for `-demo`, the widget gallery and previews.
 enum DemoRuns {
-    /// Three years of runs up to `now`. A given day always gets the same run.
+    /// Six years of runs up to `now`. A given day always gets the same run.
     static func make(now: Date, calendar: Calendar) -> [Run] {
         let today = calendar.startOfDay(for: now)
         let origin = calendar.date(from: DateComponents(year: 2000, month: 1, day: 1))!
-        return (0...1100).reversed().compactMap { ago in
+        return (0...2200).reversed().compactMap { ago in
             let day = calendar.date(byAdding: .day, value: -ago, to: today)!
             let index = calendar.dateComponents([.day], from: origin, to: day).day!
             // Runs grow and speed up a little over the years, with a yearly swing.

@@ -31,19 +31,51 @@ final class RunsModel {
         guard !loading else { return }
         loading = true
         defer { loading = false }
+        // The current periods come first, so launch doesn't wait for years of history.
+        let earliest = Periods.earliestStart(now: date, calendar: .current)
         do {
-            let loaded = try await load(now: date)
-            withAnimation {
-                now = date
-                runs = loaded
-                failed = false
+            let recent = try await load(now: date)
+            // With nothing recent and nothing kept, the older query decides whether there are no runs.
+            if !recent.isEmpty || runs?.isEmpty == false {
+                // Older runs stay until they are read again, so that nothing flickers.
+                let kept = (runs ?? []).filter { $0.start < earliest }
+                withAnimation {
+                    now = date
+                    runs = kept + recent
+                    failed = false
+                }
+                WidgetCenter.shared.reloadAllTimelines()
             }
-            WidgetCenter.shared.reloadAllTimelines()
+            await loadOlder(than: earliest, recent: recent, date: date)
         } catch {
             print("Health query failed: \(error)")
             now = date
             failed = true
         }
+    }
+
+    /// A failure keeps what is loaded, and the next refresh tries again.
+    private func loadOlder(than earliest: Date, recent: [Run], date: Date) async {
+        var older: [Run]?
+        do {
+            older = try await loadOlder(before: earliest)
+        } catch {
+            print("Older Health query failed: \(error)")
+        }
+        let kept = older ?? (runs ?? []).filter { $0.start < earliest }
+        let all = kept + recent
+        if all != runs {
+            now = date
+            runs = all
+        }
+        failed = false
+    }
+
+    private nonisolated func loadOlder(before date: Date) async throws -> [Run] {
+        let store = await Self.store
+        let workouts = try await HealthQuery.olderWorkouts(from: store, before: date)
+        // A run that began after `date` is already among the recent ones.
+        return workouts.map(Run.init).filter { $0.start < date }
     }
 
     private nonisolated func load(now: Date) async throws -> [Run] {

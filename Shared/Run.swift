@@ -19,7 +19,15 @@ struct Run: Equatable, Identifiable {
 enum Span: String, CaseIterable {
     case month, year, past12
 
-    /// The segmented control's label.
+    /// The segmented control's label. The caption under the title says which month or year.
+    var segment: String {
+        switch self {
+        case .month: "Month"
+        case .year: "Year"
+        case .past12: title
+        }
+    }
+
     var title: String {
         switch self {
         case .month: "This Month"

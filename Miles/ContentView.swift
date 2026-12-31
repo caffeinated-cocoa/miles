@@ -3,6 +3,10 @@ import SwiftUI
 struct ContentView: View {
     let model: RunsModel
     @State var span: Span
+    /// A date in the earlier year or month being shown, or nil for the current one.
+    /// Each is remembered while the app is open.
+    @State private var year: Date?
+    @State private var month: Date?
     /// The height between the large title and the bottom of the screen, with the title expanded.
     @State private var height: CGFloat?
 
@@ -20,6 +24,15 @@ struct ContentView: View {
             .navigationTitle("Running")
             .toolbarTitleDisplayMode(.large)
             .toolbar {
+                if model.runs?.isEmpty != true {
+                    ToolbarItem(placement: .largeSubtitle) {
+                        PeriodCaption(
+                            span: span, runs: model.runs ?? [], now: model.now, calendar: .current,
+                            period: span == .year ? $year : $month)
+                            // Under the title's leading edge. A custom subtitle is centered otherwise.
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
                 if let share {
                     ToolbarItem(placement: .topBarTrailing) {
                         ShareLink(item: share, preview: SharePreview("Running", image: share))
@@ -27,12 +40,26 @@ struct ContentView: View {
                 }
             }
         }
+        // A widget always shows the current period.
+        .onOpenURL { url in
+            (year, month) = (nil, nil)
+            if let span = url.host().flatMap(Span.init) { self.span = span }
+        }
+    }
+
+    /// The year or month chosen for the selected time range.
+    private var period: Date? {
+        switch span {
+        case .month: month
+        case .year: year
+        case .past12: nil
+        }
     }
 
     /// The selected time range as an image, once there are runs to show.
     private var share: ShareImage? {
         guard let runs = model.runs, !runs.isEmpty else { return nil }
-        return ShareImage(span: span, runs: runs, now: model.now, calendar: .current)
+        return ShareImage(span: span, period: period, runs: runs, now: model.now, calendar: .current)
     }
 
     /// The stats fill the screen, so scrolling only rubber-bands.
@@ -55,13 +82,13 @@ struct ContentView: View {
     private var stats: some View {
         VStack(spacing: 10) {
             Picker("Time Range", selection: $span) {
-                ForEach(Span.allCases, id: \.self) { Text($0.title) }
+                ForEach(Span.allCases, id: \.self) { Text($0.segment) }
             }
             .pickerStyle(.segmented)
 
             ForEach(Metric.allCases, id: \.self) { metric in
                 StatSection(
-                    metric: metric, span: span, runs: model.runs, now: model.now,
+                    metric: metric, span: span, period: period, runs: model.runs, now: model.now,
                     failed: model.failed, calendar: .current)
                     .padding(12)
                     .frame(maxHeight: .infinity)
@@ -78,6 +105,7 @@ struct ContentView: View {
 struct StatSection: View {
     private let metric: Metric
     private let span: Span
+    private let period: Date?
     private let runs: [Run]?
     private let now: Date
     private let failed: Bool
@@ -89,15 +117,19 @@ struct StatSection: View {
     /// The date under a finger. It redraws only this card.
     @State private var selection: Date?
 
-    init(metric: Metric, span: Span, runs: [Run]?, now: Date, failed: Bool, calendar: Calendar, compact: Bool = false) {
+    init(
+        metric: Metric, span: Span, period: Date?, runs: [Run]?, now: Date, failed: Bool, calendar: Calendar,
+        compact: Bool = false
+    ) {
         self.metric = metric
         self.span = span
+        self.period = period
         self.runs = runs
         self.now = now
         self.failed = failed
         self.calendar = calendar
         self.compact = compact
-        stat = runs.map { Stat(metric, span, runs: $0, now: now, calendar: calendar) }
+        stat = runs.map { Stat(metric, span, runs: $0, now: now, calendar: calendar, in: period) }
         lines = ChartLines(stat, span)
     }
 
@@ -107,9 +139,11 @@ struct StatSection: View {
     }
 
     var body: some View {
-        let day = runs == nil ? nil : selection.map { Inspection.day(at: $0, span, now: now, calendar: calendar) }
+        let day = runs == nil ? nil : selection.map {
+            Inspection.day(at: $0, span, now: now, calendar: calendar, in: period)
+        }
         let value = day.map {
-            Inspection.value(metric, span, runs: runs ?? [], day: $0, now: now, calendar: calendar)
+            Inspection.value(metric, span, runs: runs ?? [], day: $0, now: now, calendar: calendar, in: period)
         } ?? stat?.value
 
         VStack(alignment: .leading, spacing: compact ? 4 : 8) {
@@ -126,7 +160,7 @@ struct StatSection: View {
                     Group {
                         if let day {
                             // Digits of one width, so the date moves as little as possible.
-                            Text(Format.day(day, now: now, calendar: calendar))
+                            Text(Format.day(day, now: now, calendar: calendar, span: span))
                                 .monospacedDigit()
                                 .foregroundStyle(.secondary)
                         } else if let change = stat?.change {
@@ -142,7 +176,7 @@ struct StatSection: View {
             .accessibilityElement(children: .combine)
 
             StatChart(
-                metric: metric, span: span, dates: Periods(span, now: now, calendar: calendar).current,
+                metric: metric, span: span, dates: Periods(span, now: now, calendar: calendar, in: period).current,
                 lines: lines, calendar: calendar, selection: $selection,
                 // The middle of the day, or now if that is still to come.
                 marker: day.map { min($0.addingTimeInterval(12 * 60 * 60), now) })

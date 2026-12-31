@@ -5,10 +5,18 @@ enum HealthQuery {
 
     /// Running workouts back to the earliest previous period.
     static func workouts(from store: HKHealthStore, now: Date, calendar: Calendar) async throws -> [HKWorkout] {
+        try await workouts(from: store, matching: HKQuery.predicateForSamples(
+            withStart: Periods.earliestStart(now: now, calendar: calendar), end: nil, options: .strictStartDate))
+    }
+
+    /// Everything before that, for the earlier years and months. It can overlap a little.
+    static func olderWorkouts(from store: HKHealthStore, before date: Date) async throws -> [HKWorkout] {
+        try await workouts(from: store, matching: HKQuery.predicateForSamples(withStart: nil, end: date))
+    }
+
+    private static func workouts(from store: HKHealthStore, matching dates: NSPredicate) async throws -> [HKWorkout] {
         let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            HKQuery.predicateForWorkouts(with: .running),
-            HKQuery.predicateForSamples(
-                withStart: Periods.earliestStart(now: now, calendar: calendar), end: nil, options: .strictStartDate),
+            HKQuery.predicateForWorkouts(with: .running), dates,
         ])
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.workout(predicate)], sortDescriptors: [SortDescriptor(\.startDate)])
