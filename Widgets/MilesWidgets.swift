@@ -31,7 +31,7 @@ struct DistanceView: View {
                 .foregroundStyle(.secondary)
             Spacer()
             Text(Format.value(entry.miles, .distance))
-                .font(.system(.title, design: .rounded, weight: .semibold))
+                .font(.system(size: 28, weight: .semibold, design: .rounded))
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
         }
