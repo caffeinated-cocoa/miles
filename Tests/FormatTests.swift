@@ -32,6 +32,14 @@ struct FormatTests {
         #expect(Format.dates(.year, now: date(2027, 1, 1, 3, in: calendar("Europe/London")), calendar: la) == "2026")
     }
 
+    @Test func shareFileNames() {
+        let now = date(2026, 12, 30)
+        #expect(Format.shareFileName(.year, now: now, calendar: la) == "Running 2026.png")
+        #expect(Format.shareFileName(.month, now: now, calendar: la) == "Running December 2026.png")
+        #expect(Format.shareFileName(.past12, now: now, calendar: la) == "Running Dec 2025 – Dec 2026.png")
+        #expect(Format.shareFileName(.month, now: now, calendar: la, in: date(2025, 3, 10)) == "Running March 2025.png")
+    }
+
     @Test func axisLabels() {
         #expect(Format.axis(1200, .distance) == "1200")
         #expect(Format.axis(40, .distance) == "40")

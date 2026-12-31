@@ -44,6 +44,11 @@ enum Format {
         }
     }
 
+    /// "Running" and the share image's caption.
+    static func shareFileName(_ span: Span, now: Date, calendar: Calendar, in period: Date? = nil) -> String {
+        "Running \(dates(span, now: now, calendar: calendar, in: period)).png"
+    }
+
     /// A day being inspected. Past 12 months gives the year if it isn't this one,
     /// and the other spans leave it to the caption.
     static func day(_ date: Date, now: Date, calendar: Calendar, span: Span = .past12) -> String {

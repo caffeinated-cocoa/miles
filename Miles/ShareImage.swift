@@ -13,7 +13,11 @@ struct ShareImage: Transferable {
 
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .png) { try await $0.png() }
-            .suggestedFileName("Running.png")
+            .suggestedFileName { $0.fileName }
+    }
+
+    var fileName: String {
+        Format.shareFileName(span, now: now, calendar: calendar, in: period)
     }
 
     @MainActor
