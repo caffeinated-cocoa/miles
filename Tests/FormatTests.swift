@@ -68,7 +68,6 @@ struct FormatTests {
 
     @Test func titles() {
         #expect(Span.allCases.map(\.title) == ["This Month", "This Year", "Past 12 Months"])
-        #expect(Span.allCases.map(\.caption) == ["This Month", "This Year", "Past Year"])
         #expect(Metric.allCases.map(\.title) == ["Distance", "Elevation", "Pace"])
     }
 }

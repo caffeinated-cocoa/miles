@@ -35,10 +35,6 @@ enum Span: String, CaseIterable {
         case .past12: "Past 12 Months"
         }
     }
-
-    var caption: String {
-        self == .past12 ? "Past Year" : title
-    }
 }
 
 enum Metric: CaseIterable {
