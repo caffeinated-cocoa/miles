@@ -20,6 +20,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Miles uses your running workouts to show your stats.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Miles saves your stats image to Photos when you choose Save Image.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
