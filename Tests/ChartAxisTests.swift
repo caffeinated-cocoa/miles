@@ -19,21 +19,19 @@ struct ChartAxisTests {
         }
     }
 
-    @Test func paceFitsTheValuesAndIsFlipped() {
-        let axis = ChartAxis(.pace, values: [513, 560])
-        #expect(axis.ticks == [525, 540, 555])
-        #expect(axis.bottom > axis.top)
-        #expect(abs((axis.top + axis.bottom) / 2 - 536.5) < 0.001)
-        #expect(abs(axis.bottom - axis.top - 47 * 1.16) < 0.001)
+    @Test func paceIsFlippedAndStandsOnARoundLabel() {
+        // From 7'18" to 8'08".
+        let axis = ChartAxis(.pace, values: [488, 438])
+        #expect(axis.ticks == [450, 480, 510])
+        #expect(axis.ticks.map { Format.axis($0, .pace) } == ["7'30\"", "8'00\"", "8'30\""])
+        #expect(axis.bottom == 510)
+        #expect(axis.top == 434)
     }
 
     @Test func paceCoversAtLeastThirtySeconds() {
-        for values in [[500], [500, 501], [495, 505]] as [[Double]] {
-            let axis = ChartAxis(.pace, values: values)
-            #expect(abs(axis.bottom - axis.top - 30) < 0.001)
-        }
-        #expect(ChartAxis(.pace, values: [500]).ticks == [490, 500, 510])
-        #expect(ChartAxis(.pace, values: [465]).ticks == [460, 470])
+        #expect(ChartAxis(.pace, values: [500]) == ChartAxis(.pace, values: [500, 500]))
+        #expect(ChartAxis(.pace, values: [500]).ticks == [495, 510, 525])
+        #expect(ChartAxis(.pace, values: [500]).top == 485)
     }
 
     @Test func sweepOfPaces() {
@@ -42,12 +40,13 @@ struct ChartAxisTests {
                 let slowest = fastest + spread
                 let axis = ChartAxis(.pace, values: [slowest, fastest])
                 check(axis, .pace)
+                #expect(axis.bottom == axis.ticks.last)
                 let range = axis.bottom - axis.top
                 #expect(range >= 30 - 0.001)
-                // Clear of both edges, and most of the height unless the minimum applies.
-                #expect(fastest - axis.top >= range * 0.06)
-                #expect(axis.bottom - slowest >= range * 0.06)
-                if spread >= 26 { #expect(spread / range > 0.85) }
+                // Room above the fastest and under the slowest, without wasting too much of the height.
+                #expect(fastest - axis.top >= spread * 0.08 - 0.001)
+                #expect(axis.bottom - slowest >= max(spread * 0.25, 1) - 0.001)
+                if spread >= 26 { #expect(spread / range > 0.35) }
             }
         }
     }

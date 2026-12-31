@@ -49,9 +49,7 @@ struct StatChart: View {
         // The fill and the line are drawn from the same points.
         let (current, previous) = (lines.current, lines.previous)
         let values = bars?.flatMap { [$0.value, $0.previous] }.compactMap { $0 } ?? (current + previous).map(\.value)
-        // Room for the slowest bar to stand on.
-        let room = bars == nil || values.isEmpty ? [] : [values.max()! + max(values.max()! - values.min()!, 20) * 0.35]
-        let axis = ChartAxis(metric, values: values + room)
+        let axis = ChartAxis(metric, values: values)
 
         Chart {
             ForEach(bars ?? []) { bar in marks(bar, axis) }
