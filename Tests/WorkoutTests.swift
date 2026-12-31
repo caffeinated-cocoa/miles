@@ -4,12 +4,22 @@ import Testing
 struct WorkoutTests {
     let start = date(2026, 3, 3, 7)
 
-    func workout(meters: Double?, climbed: Double?, events: [HKWorkoutEvent] = []) -> HKWorkout {
-        HKWorkout(
+    func workout(meters: Double?, climbed: Double?, indoor: Bool? = nil, events: [HKWorkoutEvent] = []) -> HKWorkout {
+        var metadata: [String: Any] = [:]
+        if let climbed { metadata[HKMetadataKeyElevationAscended] = HKQuantity(unit: .meter(), doubleValue: climbed) }
+        if let indoor { metadata[HKMetadataKeyIndoorWorkout] = indoor }
+        return HKWorkout(
             activityType: .running, start: start, end: start.addingTimeInterval(3600), workoutEvents: events,
             totalEnergyBurned: nil,
             totalDistance: meters.map { HKQuantity(unit: .meter(), doubleValue: $0) },
-            metadata: climbed.map { [HKMetadataKeyElevationAscended: HKQuantity(unit: .meter(), doubleValue: $0)] })
+            metadata: metadata)
+    }
+
+    @Test(arguments: [true, false, nil] as [Bool?]) func indoorAndOutdoorMapTheSame(indoor: Bool?) {
+        let run = Run(workout(meters: 1609.344, climbed: nil, indoor: indoor))
+        #expect(close(run.miles, 1))
+        #expect(run.feet == 0)
+        #expect(run.seconds == 3600)
     }
 
     @Test func conversions() {

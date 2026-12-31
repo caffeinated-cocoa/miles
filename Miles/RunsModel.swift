@@ -70,9 +70,11 @@ final class RunsModel {
         }
         print("Runs: \(runs.count)")
         for (source, group) in Dictionary(grouping: workouts, by: \.sourceRevision.source.name) {
+            let indoor = group.count { $0.metadata?[HKMetadataKeyIndoorWorkout] as? Bool == true }
             let noDistance = group.count { $0.runDistance == nil }
             let noElevation = group.count { $0.metadata?[HKMetadataKeyElevationAscended] == nil }
-            print("\(source): \(group.count) runs, \(noDistance) missing distance, \(noElevation) missing elevation")
+            print("\(source): \(indoor) indoor, \(group.count - indoor) outdoor, "
+                + "\(noDistance) missing distance, \(noElevation) missing elevation")
         }
     }
     #endif

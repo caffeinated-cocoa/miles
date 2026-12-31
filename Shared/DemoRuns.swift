@@ -18,7 +18,10 @@ enum DemoRuns {
             let pace = 545 - (years - 25) * 9 - season * 12 + noise(index, 3) * 50 - 25
             let start = calendar.date(byAdding: .hour, value: 7, to: day)!
             guard start <= now else { return nil }
-            return Run(start: start, miles: miles, feet: miles * (25 + noise(index, 4) * 60), seconds: miles * pace)
+            // Some runs are on a treadmill, more in winter, and climb nothing.
+            let indoor = noise(index, 5) < 0.15 - 0.1 * season
+            let feet = indoor ? 0 : miles * (25 + noise(index, 4) * 60)
+            return Run(start: start, miles: miles, feet: feet, seconds: miles * pace)
         }
     }
 
