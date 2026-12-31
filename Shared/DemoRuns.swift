@@ -13,9 +13,21 @@ enum DemoRuns {
             let years = Double(index) / 365.25
             let season = sin(years * 2 * .pi)
             guard noise(index, 1) < 0.48 + 0.12 * season + 0.012 * (years - 25) else { return nil }
-            let long = calendar.component(.weekday, from: day) == 1
-            let miles = (long ? 8 : 3) + noise(index, 2) * 4 + season * 0.5 + (years - 25) * 0.15
-            let pace = 545 - (years - 25) * 9 - season * 12 + noise(index, 3) * 50 - 25
+            // A week off now and then.
+            guard noise(index / 7, 6) > 0.05 else { return nil }
+            // Easy runs, with some hard ones, some short slow ones and long Sundays.
+            let kind = noise(index, 7)
+            var miles = 3 + noise(index, 2) * 5 + season * 0.5 + (years - 25) * 0.15
+            var pace = 545 - (years - 25) * 9 - season * 12 + noise(index, 3) * 80 - 40
+            if calendar.component(.weekday, from: day) == 1 {
+                miles += 4 + noise(index, 8) * 7
+                pace += 25
+            } else if kind < 0.16 {
+                pace -= 85
+            } else if kind < 0.30 {
+                miles = 1 + noise(index, 2) * 2
+                pace += 80
+            }
             let start = calendar.date(byAdding: .hour, value: 7, to: day)!
             guard start <= now else { return nil }
             // Some runs are on a treadmill, more in winter, and climb nothing.
