@@ -24,6 +24,10 @@ struct ChartLines {
 
 /// The current period's line over the previous one.
 struct StatChart: View {
+    /// The column for the labels on the right, which the percent change lines up with.
+    static let labelWidth: CGFloat = 46
+    static let labelFont = Font.caption2
+
     let metric: Metric
     let span: Span
     /// The dates along the bottom.
@@ -103,7 +107,8 @@ struct StatChart: View {
                 AxisValueLabel {
                     // A fixed width lines up the three plots. Empty charts have no numbers.
                     Text(values.isEmpty ? "" : Format.axis(mark.as(Double.self) ?? 0, metric))
-                        .frame(width: 46, alignment: .leading)
+                        .font(Self.labelFont)
+                        .frame(width: Self.labelWidth, alignment: .leading)
                 }
             }
         }

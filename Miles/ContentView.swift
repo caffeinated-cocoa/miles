@@ -117,14 +117,19 @@ struct StatSection: View {
                     Text(stat == nil && !failed ? " " : Format.value(value, metric, span: span))
                         .font(.system(compact ? .title : .largeTitle, design: .rounded, weight: .semibold))
                         .contentTransition(.numericText())
-                    Spacer()
-                    if let day {
-                        Text(Format.day(day, now: now, calendar: calendar))
-                            .font(.system(.headline, design: .rounded))
-                            .foregroundStyle(.secondary)
-                    } else if let change = stat?.change {
-                        ChangeLabel(change: change)
+                    Spacer(minLength: 8)
+                    Group {
+                        if let day {
+                            Text(Format.day(day, now: now, calendar: calendar))
+                                .foregroundStyle(.secondary)
+                        } else if let change = stat?.change {
+                            ChangeLabel(change: change)
+                        }
                     }
+                    .font(StatChart.labelFont.weight(.semibold))
+                    // Starts where the axis labels do. A longer date grows to the left.
+                    .fixedSize()
+                    .frame(minWidth: StatChart.labelWidth, alignment: .leading)
                 }
                 .lineLimit(1)
             }
@@ -145,7 +150,7 @@ private struct ChangeLabel: View {
     var body: some View {
         let percent = Format.wholePercent(change)
 
-        HStack(spacing: 2) {
+        HStack(spacing: 1) {
             if percent != 0 {
                 Image(systemName: percent > 0 ? "arrow.up" : "arrow.down")
                     .imageScale(.small)
@@ -153,7 +158,6 @@ private struct ChangeLabel: View {
             }
             Text(Format.percent(change))
         }
-        .font(.system(.headline, design: .rounded))
         .foregroundStyle(percent > 0 ? Color.green : percent < 0 ? .red : .secondary)
     }
 }
