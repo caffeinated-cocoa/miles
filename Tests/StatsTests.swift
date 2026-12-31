@@ -326,6 +326,7 @@ struct DataTests {
         #expect(distance.change == nil)
         #expect(distance.current.map(\.value) == [0, 0])
         #expect(distance.current.last?.date == now)
+        #expect(distance.previous.isEmpty)
         let pace = stat(.pace, span, [], now)
         #expect(pace.value == nil)
         #expect(pace.change == nil)
@@ -338,8 +339,16 @@ struct DataTests {
             #expect(stat(.distance, span, runs, now).value == 3)
             #expect(stat(.distance, span, runs, now).change == nil)
             #expect(stat(.pace, span, runs, now).change == nil)
-            #expect(stat(.pace, span, runs, now).previous.isEmpty)
+            for metric in Metric.allCases {
+                #expect(stat(metric, span, runs, now).previous.isEmpty)
+            }
         }
+    }
+
+    /// Runs that climbed nothing are still data, so their line stays.
+    @Test func previousRunsWithNoElevation() {
+        let runs = [run(date(2025, 3, 2), 3, 0)]
+        #expect(stat(.elevation, .year, runs, now).previous.map(\.value) == [0, 0, 0])
     }
 
     @Test func onlyPrevious() {

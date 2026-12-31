@@ -113,7 +113,8 @@ struct Stat: Equatable {
             metric, runs: current, head: head(before: periods.current.lowerBound),
             from: periods.current.lowerBound, to: min(now, periods.current.upperBound),
             firstPaceRun: firstPaceRun)
-        self.previous = Self.shift(
+        // With no runs to draw there is no previous line, not a flat one at zero.
+        self.previous = previous.isEmpty ? [] : Self.shift(
             Self.line(metric, runs: previous, head: head(before: periods.previous.lowerBound),
                       from: periods.previous.lowerBound, to: periods.previous.upperBound,
                       firstPaceRun: firstPaceRun),
