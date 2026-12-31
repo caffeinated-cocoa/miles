@@ -112,7 +112,7 @@ struct Stat: Equatable {
 
     /// Running totals, ending on the headline. Cumulative pace is noisy early on, so the pace line is
     /// steadied by the pace of its opening runs, which counts for less as miles are added and is gone
-    /// once there are as many as they had.
+    /// once there are as many as they had. Only the widget draws pace this way. The app has `PaceBar`.
     private static func line(
         _ metric: Metric, runs: [Run], from start: Date, to end: Date, openingDays: Int, _ calendar: Calendar
     ) -> [LinePoint] {

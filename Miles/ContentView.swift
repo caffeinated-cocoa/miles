@@ -117,6 +117,8 @@ struct StatSection: View {
     private let compact: Bool
     private let stat: Stat?
     private let lines: ChartLines
+    /// Pace draws bars.
+    private let bars: [PaceBar]?
     /// The date under a finger. It redraws only this card.
     @State private var selection: Date?
     /// The time range that has been loading for long enough to show a placeholder.
@@ -140,7 +142,10 @@ struct StatSection: View {
         self.calendar = calendar
         self.compact = compact
         stat = runs.map { Stat(metric, span, runs: $0, now: now, calendar: calendar, in: period) }
-        lines = ChartLines(stat, span)
+        lines = ChartLines(metric == .pace ? nil : stat, span)
+        bars = metric != .pace ? nil : runs.map {
+            PaceBar.bars(span, runs: $0, now: now, calendar: calendar, in: period)
+        } ?? []
     }
 
     private func numberFont(monospaced: Bool) -> Font {
@@ -152,7 +157,8 @@ struct StatSection: View {
         let day = runs == nil ? nil : selection.map {
             Inspection.day(at: $0, span, now: now, calendar: calendar, in: period)
         }
-        let value = day.map {
+        let bar = day.flatMap { day in bars?.first { $0.dates.contains(day) } }
+        let value = bar != nil ? bar?.value : day.map {
             Inspection.value(metric, span, runs: runs ?? [], day: $0, now: now, calendar: calendar, in: period)
         } ?? stat?.value
 
@@ -183,7 +189,8 @@ struct StatSection: View {
                     Group {
                         if let day {
                             // Digits of one width, so the date moves as little as possible.
-                            Text(Format.day(day, now: now, calendar: calendar, span: span))
+                            Text(bar.map { Format.bar($0.dates, calendar: calendar, span: span) }
+                                 ?? Format.day(day, now: now, calendar: calendar, span: span))
                                 .monospacedDigit()
                                 .foregroundStyle(.secondary)
                         } else if let change = stat?.change {
@@ -202,7 +209,8 @@ struct StatSection: View {
                 metric: metric, span: span, dates: Periods(span, now: now, calendar: calendar, in: period).current,
                 lines: lines, calendar: calendar, selection: $selection,
                 // The middle of the day, or now if that is still to come.
-                marker: day.map { min($0.addingTimeInterval(12 * 60 * 60), now) })
+                marker: bars != nil ? nil : day.map { min($0.addingTimeInterval(12 * 60 * 60), now) },
+                bars: bars, selectedBar: bar)
                 // Loaded data fades in over the empty chart, instead of its axes sliding.
                 .id(stat == nil)
                 .transition(.opacity)

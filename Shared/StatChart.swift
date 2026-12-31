@@ -22,7 +22,7 @@ struct ChartLines {
     }
 }
 
-/// The current period's line over the previous one.
+/// The current period's line, or its bars, over the previous one's.
 struct StatChart: View {
     /// The label column on the right is as wide as this, in every card.
     static let widestLabel = "12'30\""
@@ -39,16 +39,22 @@ struct StatChart: View {
     @Binding var selection: Date?
     /// Where to mark the inspected day.
     var marker: Date?
+    /// Bars to draw instead of the lines, and the one being inspected.
+    var bars: [PaceBar]?
+    var selectedBar: PaceBar?
     /// Whether the drag under way set off sideways. It resets even if the drag is cancelled.
     @GestureState private var sideways: Bool?
 
     var body: some View {
         // The fill and the line are drawn from the same points.
         let (current, previous) = (lines.current, lines.previous)
-        let values = (current + previous).map(\.value)
-        let axis = ChartAxis(metric, values: values)
+        let values = bars?.flatMap { [$0.value, $0.previous] }.compactMap { $0 } ?? (current + previous).map(\.value)
+        // Room for the slowest bar to stand on.
+        let room = bars == nil || values.isEmpty ? [] : [values.max()! + max(values.max()! - values.min()!, 20) * 0.35]
+        let axis = ChartAxis(metric, values: values + room)
 
         Chart {
+            ForEach(bars ?? []) { bar in marks(bar, bottom: axis.bottom) }
             ForEach(current, id: \.date) { point in
                 AreaMark(x: .value("Date", point.date),
                          yStart: .value("Base", axis.bottom),
@@ -129,6 +135,33 @@ struct StatChart: View {
                     // Keeps the letter of a month that starts just before the end.
                     if let date = mark.as(Date.self) { Text(label(date)).fixedSize() }
                 }
+            }
+        }
+    }
+
+    /// This period's bar in front of the last one's. Where the last one is lower, a notch shows its height.
+    @ChartContentBuilder
+    private func marks(_ bar: PaceBar, bottom: Double) -> some ChartContent {
+        let length = bar.dates.upperBound.timeIntervalSince(bar.dates.lowerBound)
+        let start = bar.dates.lowerBound.addingTimeInterval(length * 0.12)
+        let end = bar.dates.upperBound.addingTimeInterval(length * -0.12)
+        let faded = selectedBar != nil && selectedBar != bar
+        if let previous = bar.previous {
+            RectangleMark(xStart: .value("Start", start), xEnd: .value("End", end),
+                          yStart: .value("Base", bottom), yEnd: .value("Previous", previous))
+                .foregroundStyle(metric.color.opacity(faded ? 0.15 : 0.35))
+                .cornerRadius(3)
+        }
+        if let value = bar.value {
+            // Opaque, so that the bar behind doesn't show through.
+            RectangleMark(xStart: .value("Start", start), xEnd: .value("End", end),
+                          yStart: .value("Base", bottom), yEnd: .value(metric.title, value))
+                .foregroundStyle(faded ? metric.color.mix(with: .black, by: 0.55) : metric.color)
+                .cornerRadius(3)
+            if let previous = bar.previous, previous > value {
+                RuleMark(xStart: .value("Start", start), xEnd: .value("End", end), y: .value("Previous", previous))
+                    .foregroundStyle(.black.opacity(0.45))
+                    .lineStyle(StrokeStyle(lineWidth: 1.5))
             }
         }
     }
