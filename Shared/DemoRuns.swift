@@ -1,0 +1,33 @@
+import Foundation
+
+/// Made-up runs for `-demo`, the widget gallery and previews.
+enum DemoRuns {
+    /// Three years of runs up to `now`. A given day always gets the same run.
+    static func make(now: Date, calendar: Calendar) -> [Run] {
+        let today = calendar.startOfDay(for: now)
+        let origin = calendar.date(from: DateComponents(year: 2000, month: 1, day: 1))!
+        return (0...1100).reversed().compactMap { ago in
+            let day = calendar.date(byAdding: .day, value: -ago, to: today)!
+            let index = calendar.dateComponents([.day], from: origin, to: day).day!
+            // Runs grow and speed up a little over the years, with a yearly swing.
+            let years = Double(index) / 365.25
+            let season = sin(years * 2 * .pi)
+            guard noise(index, 1) < 0.48 + 0.12 * season + 0.012 * (years - 25) else { return nil }
+            let long = calendar.component(.weekday, from: day) == 1
+            let miles = (long ? 8 : 3) + noise(index, 2) * 4 + season * 0.5 + (years - 25) * 0.15
+            let pace = 545 - (years - 25) * 9 - season * 12 + noise(index, 3) * 50 - 25
+            let start = calendar.date(byAdding: .hour, value: 7, to: day)!
+            guard start <= now else { return nil }
+            return Run(start: start, miles: miles, feet: miles * (25 + noise(index, 4) * 60), seconds: miles * pace)
+        }
+    }
+
+    /// A repeatable value in 0..<1.
+    private static func noise(_ index: Int, _ salt: Int) -> Double {
+        var x = UInt64(bitPattern: Int64(index &* 31 &+ salt)) &+ 0x9E37_79B9_7F4A_7C15
+        x = (x ^ (x >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        x = (x ^ (x >> 27)) &* 0x94D0_49BB_1331_11EB
+        x ^= x >> 31
+        return Double(x >> 11) / Double(1 << 53)
+    }
+}

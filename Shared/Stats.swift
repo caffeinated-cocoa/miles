@@ -1,0 +1,166 @@
+import Foundation
+
+/// The dates a span covers. Both ranges include their start and exclude their end.
+struct Periods: Equatable {
+    let current: Range<Date>
+    let previous: Range<Date>
+    /// Previous runs up to here are what the headline is compared with.
+    let cutoff: Date
+
+    init(_ span: Span, now: Date, calendar: Calendar) {
+        func add(_ component: Calendar.Component, _ value: Int, to date: Date) -> Date {
+            calendar.date(byAdding: component, value: value, to: date)!
+        }
+
+        switch span {
+        case .year, .month:
+            let unit: Calendar.Component = span == .year ? .year : .month
+            let interval = calendar.dateInterval(of: unit, for: now)!
+            let previousStart = calendar.dateInterval(of: unit, for: add(unit, -1, to: interval.start))!.start
+            current = interval.start..<interval.end
+            previous = previousStart..<interval.start
+            if span == .year {
+                cutoff = add(.year, -1, to: now)
+            } else {
+                // The same day and time last month, or that month's end if it is too short.
+                var parts = calendar.dateComponents([.day, .hour, .minute, .second, .nanosecond], from: now)
+                let month = calendar.dateComponents([.era, .year, .month], from: previousStart)
+                (parts.era, parts.year, parts.month) = (month.era, month.year, month.month)
+                let days = calendar.range(of: .day, in: .month, for: previousStart)!.count
+                cutoff = parts.day! > days ? interval.start : min(calendar.date(from: parts)!, interval.start)
+            }
+        case .past12:
+            let tomorrow = calendar.startOfDay(for: add(.day, 1, to: calendar.startOfDay(for: now)))
+            let start = add(.year, -1, to: tomorrow)
+            current = start..<tomorrow
+            previous = add(.year, -2, to: tomorrow)..<start
+            cutoff = add(.year, -1, to: now)
+        }
+    }
+
+    /// The oldest date any span needs.
+    static func earliestStart(now: Date, calendar: Calendar) -> Date {
+        Span.allCases.map { Periods($0, now: now, calendar: calendar).previous.lowerBound }.min()!
+    }
+}
+
+struct LinePoint: Equatable {
+    let date: Date
+    let value: Double
+}
+
+/// One metric over one span: the headline, its change and both chart lines.
+struct Stat: Equatable {
+    /// Miles, feet or seconds per mile.
+    let value: Double?
+    /// A fraction, positive when better.
+    let change: Double?
+    let current: [LinePoint]
+    /// Shifted onto the current period's dates.
+    let previous: [LinePoint]
+
+    init(_ metric: Metric, _ span: Span, runs: [Run], now: Date, calendar: Calendar) {
+        let periods = Periods(span, now: now, calendar: calendar)
+        let sorted = runs.sorted { $0.start < $1.start }
+        let current = sorted.filter { periods.current.contains($0.start) && $0.start <= now }
+        let previous = sorted.filter { periods.previous.contains($0.start) }
+
+        value = Totals(current).value(metric)
+        let before = Totals(previous.filter { $0.start <= periods.cutoff }).value(metric)
+        if let value, let before, value > 0, before > 0 {
+            change = (metric == .pace ? before - value : value - before) / before
+        } else {
+            change = nil
+        }
+
+        self.current = Self.line(metric, runs: current, from: periods.current.lowerBound, to: now)
+        self.previous = Self.shift(
+            Self.line(metric, runs: previous, from: periods.previous.lowerBound, to: periods.previous.upperBound),
+            span, periods, calendar)
+    }
+
+    private static func line(_ metric: Metric, runs: [Run], from start: Date, to end: Date) -> [LinePoint] {
+        var points: [LinePoint] = []
+        func add(_ date: Date, _ value: Double) {
+            if points.last?.date == date { points.removeLast() }
+            points.append(LinePoint(date: date, value: value))
+        }
+
+        var totals = Totals([])
+        if metric != .pace { add(start, 0) }
+        for run in runs where metric != .pace || run.miles > 0 {
+            totals.add(run)
+            if let value = totals.value(metric) { add(run.start, value) }
+        }
+        if let value = totals.value(metric) { add(end, value) }
+        return points
+    }
+
+    /// Moves previous dates forward one period, never past the axis end or backwards.
+    private static func shift(_ points: [LinePoint], _ span: Span, _ periods: Periods, _ calendar: Calendar) -> [LinePoint] {
+        var shifted: [LinePoint] = []
+        for point in points {
+            var date: Date
+            if point.date == periods.previous.lowerBound {
+                date = periods.current.lowerBound
+            } else if span == .month {
+                date = sameDay(as: point.date, in: periods, calendar)
+            } else if point.date == periods.previous.upperBound {
+                date = periods.current.upperBound
+            } else {
+                date = calendar.date(byAdding: .year, value: 1, to: point.date)!
+            }
+            date = min(max(date, periods.current.lowerBound), periods.current.upperBound)
+            // Feb 29 lands on Feb 28, which can be earlier than a Feb 28 run's time.
+            if let last = shifted.last?.date, date <= last {
+                date = last
+                shifted.removeLast()
+            }
+            shifted.append(LinePoint(date: date, value: point.value))
+        }
+        return shifted
+    }
+
+    /// The same day of the month and time of day in the current month, or its end if there is no such day.
+    private static func sameDay(as date: Date, in periods: Periods, _ calendar: Calendar) -> Date {
+        var parts = calendar.dateComponents([.day, .hour, .minute, .second, .nanosecond], from: date)
+        if date == periods.previous.upperBound {
+            parts.day = calendar.range(of: .day, in: .month, for: periods.previous.lowerBound)!.count + 1
+        }
+        let start = periods.current.lowerBound
+        guard parts.day! <= calendar.range(of: .day, in: .month, for: start)!.count else {
+            return periods.current.upperBound
+        }
+        let month = calendar.dateComponents([.era, .year, .month], from: start)
+        (parts.era, parts.year, parts.month) = (month.era, month.year, month.month)
+        return calendar.date(from: parts)!
+    }
+}
+
+private struct Totals {
+    var miles = 0.0
+    var feet = 0.0
+    var paceMiles = 0.0
+    var paceSeconds = 0.0
+
+    init(_ runs: [Run]) {
+        runs.forEach { add($0) }
+    }
+
+    mutating func add(_ run: Run) {
+        miles += run.miles
+        feet += run.feet
+        if run.miles > 0 {
+            paceMiles += run.miles
+            paceSeconds += run.seconds
+        }
+    }
+
+    func value(_ metric: Metric) -> Double? {
+        switch metric {
+        case .distance: miles
+        case .elevation: feet
+        case .pace: paceMiles > 0 ? paceSeconds / paceMiles : nil
+        }
+    }
+}
