@@ -37,19 +37,26 @@ enum Format {
     /// The dates a share image covers, so that it still makes sense later.
     static func dates(_ span: Span, now: Date, calendar: Calendar) -> String {
         let start = Periods(span, now: now, calendar: calendar).current.lowerBound
-        func string(_ date: Date, _ format: String) -> String {
-            let formatter = DateFormatter()
-            formatter.locale = locale
-            formatter.calendar = calendar
-            formatter.timeZone = calendar.timeZone
-            formatter.dateFormat = format
-            return formatter.string(from: date)
-        }
         return switch span {
-        case .month: string(now, "MMMM yyyy")
-        case .year: string(now, "yyyy")
-        case .past12: "\(string(start, "MMM yyyy")) – \(string(now, "MMM yyyy"))"
+        case .month: string(now, "MMMM yyyy", calendar)
+        case .year: string(now, "yyyy", calendar)
+        case .past12: "\(string(start, "MMM yyyy", calendar)) – \(string(now, "MMM yyyy", calendar))"
         }
+    }
+
+    /// A day being inspected, with its year only if that isn't this one.
+    static func day(_ date: Date, now: Date, calendar: Calendar) -> String {
+        let thisYear = calendar.isDate(date, equalTo: now, toGranularity: .year)
+        return string(date, thisYear ? "MMM d" : "MMM d, yyyy", calendar)
+    }
+
+    private static func string(_ date: Date, _ format: String, _ calendar: Calendar) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.dateFormat = format
+        return formatter.string(from: date)
     }
 
     /// A label on the y axis, with a short unit.

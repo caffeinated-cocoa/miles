@@ -28,8 +28,6 @@ private struct ShareCard: View {
     let image: ShareImage
 
     var body: some View {
-        let dates = Periods(image.span, now: image.now, calendar: image.calendar).current
-
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Running")
@@ -40,8 +38,7 @@ private struct ShareCard: View {
             }
             ForEach(Metric.allCases, id: \.self) { metric in
                 StatSection(
-                    metric: metric, span: image.span, dates: dates,
-                    stat: Stat(metric, image.span, runs: image.runs, now: image.now, calendar: image.calendar),
+                    metric: metric, span: image.span, runs: image.runs, now: image.now,
                     failed: false, calendar: image.calendar, compact: true)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)

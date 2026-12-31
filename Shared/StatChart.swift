@@ -11,20 +11,35 @@ extension Metric {
     }
 }
 
+/// The points a chart draws. Smoothing is done once, not on every redraw.
+struct ChartLines {
+    let current: [LinePoint]
+    let previous: [LinePoint]
+
+    init(_ stat: Stat?, _ span: Span) {
+        current = Smoothing.smooth(stat?.current ?? [], width: span.smoothingWidth)
+        previous = Smoothing.smooth(stat?.previous ?? [], width: span.smoothingWidth)
+    }
+}
+
 /// The current period's line over the previous one.
 struct StatChart: View {
     let metric: Metric
     let span: Span
     /// The dates along the bottom.
     let dates: Range<Date>
-    /// Nil until there are runs to draw.
-    let stat: Stat?
+    let lines: ChartLines
     let calendar: Calendar
+    /// The date under a finger.
+    @Binding var selection: Date?
+    /// Where to mark the inspected day.
+    var marker: Date?
+    /// Whether the drag under way set off sideways. It resets even if the drag is cancelled.
+    @GestureState private var sideways: Bool?
 
     var body: some View {
         // The fill and the line are drawn from the same points.
-        let current = Smoothing.smooth(stat?.current ?? [], width: span.smoothingWidth)
-        let previous = Smoothing.smooth(stat?.previous ?? [], width: span.smoothingWidth)
+        let (current, previous) = (lines.current, lines.previous)
         let values = (current + previous).map(\.value)
         let axis = ChartAxis(metric, values: values)
 
@@ -57,6 +72,28 @@ struct StatChart: View {
                                       yEnd: .value("Above", axis.top + height))
                     }
             }
+            if let marker {
+                RuleMark(x: .value("Day", marker))
+                    .foregroundStyle(Color(.secondaryLabel))
+                    .lineStyle(StrokeStyle(lineWidth: 1))
+            }
+        }
+        .chartXSelection(value: $selection)
+        // The built-in gesture waits for a long press. This starts on the first sideways movement,
+        // and leaves vertical drags alone.
+        .chartGesture { proxy in
+            DragGesture(minimumDistance: 4)
+                .updating($sideways) { drag, sideways, _ in
+                    if sideways == nil {
+                        sideways = abs(drag.translation.width) > abs(drag.translation.height)
+                    }
+                }
+                .onChanged { drag in
+                    if sideways == true { proxy.selectXValue(at: drag.location.x) }
+                }
+        }
+        .onChange(of: sideways) {
+            if sideways == nil { selection = nil }
         }
         .chartXScale(domain: dates.lowerBound...dates.upperBound)
         .chartYScale(domain: [axis.bottom, axis.top])

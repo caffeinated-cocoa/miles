@@ -34,10 +34,7 @@ struct ContentView: View {
     }
 
     private var stats: some View {
-        let calendar = Calendar.current
-        let dates = Periods(span, now: model.now, calendar: calendar).current
-
-        return VStack(spacing: 10) {
+        VStack(spacing: 10) {
             Picker("Time Range", selection: $span) {
                 ForEach(Span.allCases, id: \.self) { Text($0.title) }
             }
@@ -45,9 +42,8 @@ struct ContentView: View {
 
             ForEach(Metric.allCases, id: \.self) { metric in
                 StatSection(
-                    metric: metric, span: span, dates: dates,
-                    stat: model.runs.map { Stat(metric, span, runs: $0, now: model.now, calendar: calendar) },
-                    failed: model.failed, calendar: calendar)
+                    metric: metric, span: span, runs: model.runs, now: model.now,
+                    failed: model.failed, calendar: .current)
                     .padding(12)
                     .frame(maxHeight: .infinity)
                     .background(
@@ -61,16 +57,37 @@ struct ContentView: View {
 }
 
 struct StatSection: View {
-    let metric: Metric
-    let span: Span
-    let dates: Range<Date>
-    let stat: Stat?
-    let failed: Bool
-    let calendar: Calendar
+    private let metric: Metric
+    private let span: Span
+    private let runs: [Run]?
+    private let now: Date
+    private let failed: Bool
+    private let calendar: Calendar
     /// A smaller header, for the share image's shorter cards.
-    var compact = false
+    private let compact: Bool
+    private let stat: Stat?
+    private let lines: ChartLines
+    /// The date under a finger. It redraws only this card.
+    @State private var selection: Date?
+
+    init(metric: Metric, span: Span, runs: [Run]?, now: Date, failed: Bool, calendar: Calendar, compact: Bool = false) {
+        self.metric = metric
+        self.span = span
+        self.runs = runs
+        self.now = now
+        self.failed = failed
+        self.calendar = calendar
+        self.compact = compact
+        stat = runs.map { Stat(metric, span, runs: $0, now: now, calendar: calendar) }
+        lines = ChartLines(stat, span)
+    }
 
     var body: some View {
+        let day = runs == nil ? nil : selection.map { Inspection.day(at: $0, span, now: now, calendar: calendar) }
+        let value = day.map {
+            Inspection.value(metric, span, runs: runs ?? [], day: $0, now: now, calendar: calendar)
+        } ?? stat?.value
+
         VStack(alignment: .leading, spacing: compact ? 4 : 8) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(metric.title)
@@ -78,17 +95,27 @@ struct StatSection: View {
                     .foregroundStyle(.secondary)
                 HStack(alignment: .firstTextBaseline) {
                     // Blank while the first query runs.
-                    Text(stat == nil && !failed ? " " : Format.value(stat?.value, metric, span: span))
+                    Text(stat == nil && !failed ? " " : Format.value(value, metric, span: span))
                         .font(.system(compact ? .title : .largeTitle, design: .rounded, weight: .semibold))
                         .contentTransition(.numericText())
                     Spacer()
-                    if let change = stat?.change { ChangeLabel(change: change) }
+                    if let day {
+                        Text(Format.day(day, now: now, calendar: calendar))
+                            .font(.system(.headline, design: .rounded))
+                            .foregroundStyle(.secondary)
+                    } else if let change = stat?.change {
+                        ChangeLabel(change: change)
+                    }
                 }
                 .lineLimit(1)
             }
             .accessibilityElement(children: .combine)
 
-            StatChart(metric: metric, span: span, dates: dates, stat: stat, calendar: calendar)
+            StatChart(
+                metric: metric, span: span, dates: Periods(span, now: now, calendar: calendar).current,
+                lines: lines, calendar: calendar, selection: $selection,
+                // The middle of the day, or now if that is still to come.
+                marker: day.map { min($0.addingTimeInterval(12 * 60 * 60), now) })
         }
     }
 }
