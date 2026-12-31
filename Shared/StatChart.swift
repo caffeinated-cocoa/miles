@@ -146,8 +146,10 @@ struct StatChart: View {
         let bottom = axis.bottom
         let faded = selectedBar != nil && selectedBar != bar
         let shade = faded ? 0.55 : 0
-        let color = metric.color.mix(with: .black, by: shade)
-        let tip = metric.color.mix(with: .white, by: 0.48, in: .device).mix(with: .black, by: shade)
+        // A little darker than the lines, because bars are so much bolder.
+        let base = metric.color.mix(with: .black, by: 0.15, in: .device)
+        let color = base.mix(with: .black, by: shade)
+        let tip = base.mix(with: .white, by: 0.48, in: .device).mix(with: .black, by: shade)
         // Opaque, like the bars in front of it.
         let previous = metric.color.mix(
             with: Color(.secondarySystemGroupedBackground), by: faded ? 0.85 : 0.65, in: .device)
