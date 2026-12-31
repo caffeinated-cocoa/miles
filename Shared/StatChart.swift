@@ -139,30 +139,32 @@ struct StatChart: View {
         }
     }
 
-    /// This period's bar in front of the last one's. Where the last one is lower, a notch shows its height.
+    /// This period's bar and the last one's, dimmed. The shorter is in front, so both tops show.
     @ChartContentBuilder
     private func marks(_ bar: PaceBar, bottom: Double) -> some ChartContent {
-        let length = bar.dates.upperBound.timeIntervalSince(bar.dates.lowerBound)
-        let start = bar.dates.lowerBound.addingTimeInterval(length * 0.12)
-        let end = bar.dates.upperBound.addingTimeInterval(length * -0.12)
         let faded = selectedBar != nil && selectedBar != bar
-        if let previous = bar.previous {
-            RectangleMark(xStart: .value("Start", start), xEnd: .value("End", end),
-                          yStart: .value("Base", bottom), yEnd: .value("Previous", previous))
-                .foregroundStyle(metric.color.opacity(faded ? 0.15 : 0.35))
-                .cornerRadius(3)
+        let current = metric.color.mix(with: .black, by: faded ? 0.55 : 0)
+        // Opaque, so that a bar behind doesn't show through.
+        let previous = metric.color.mix(
+            with: Color(.secondarySystemGroupedBackground), by: faded ? 0.85 : 0.65, in: .device)
+        if let value = bar.value, let before = bar.previous, value < before {
+            mark(bar, to: value, bottom: bottom, current)
+            mark(bar, to: before, bottom: bottom, previous)
+        } else {
+            mark(bar, to: bar.previous, bottom: bottom, previous)
+            mark(bar, to: bar.value, bottom: bottom, current)
         }
-        if let value = bar.value {
-            // Opaque, so that the bar behind doesn't show through.
-            RectangleMark(xStart: .value("Start", start), xEnd: .value("End", end),
-                          yStart: .value("Base", bottom), yEnd: .value(metric.title, value))
-                .foregroundStyle(faded ? metric.color.mix(with: .black, by: 0.55) : metric.color)
+    }
+
+    @ChartContentBuilder
+    private func mark(_ bar: PaceBar, to pace: Double?, bottom: Double, _ color: Color) -> some ChartContent {
+        if let pace {
+            let gap = bar.dates.upperBound.timeIntervalSince(bar.dates.lowerBound) * 0.12
+            RectangleMark(xStart: .value("Start", bar.dates.lowerBound.addingTimeInterval(gap)),
+                          xEnd: .value("End", bar.dates.upperBound.addingTimeInterval(-gap)),
+                          yStart: .value("Base", bottom), yEnd: .value(metric.title, pace))
+                .foregroundStyle(color)
                 .cornerRadius(3)
-            if let previous = bar.previous, previous > value {
-                RuleMark(xStart: .value("Start", start), xEnd: .value("End", end), y: .value("Previous", previous))
-                    .foregroundStyle(.black.opacity(0.45))
-                    .lineStyle(StrokeStyle(lineWidth: 1.5))
-            }
         }
     }
 
