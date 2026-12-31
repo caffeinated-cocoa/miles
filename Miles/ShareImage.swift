@@ -51,10 +51,7 @@ private struct ShareCard: View {
                     .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
         }
-        // Starts where Instagram puts the profile row.
-        .padding(.top, 60)
-        .padding(.bottom, 40)
-        .padding(.horizontal, 16)
+        .padding(16)
         .frame(width: 360, height: 640)
         // The icon's gradient.
         .background(LinearGradient(
