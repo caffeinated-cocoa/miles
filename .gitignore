@@ -15,3 +15,8 @@ xcuserdata/
 
 # Local signing
 Config/Signing.xcconfig
+*.cer
+*.p8
+*.p12
+*.mobileprovision
+*.provisionprofile
