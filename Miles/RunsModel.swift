@@ -132,12 +132,7 @@ final class RunsModel {
         try await store.requestAuthorization(toShare: [], read: HealthQuery.readTypes)
         async let first = findingOldest ? HealthQuery.oldestWorkout(from: store)?.startDate : nil
         async let workouts = HealthQuery.workouts(from: store, now: now, calendar: .current)
-        let found = try await workouts
-        let runs = found.map(Run.init)
-        #if DEBUG
-        Self.log(found, runs, now: now)
-        #endif
-        return (try await first, runs)
+        return (try await first, try await workouts.map(Run.init))
     }
 
     private nonisolated func load(_ dates: Range<Date>) async throws -> [Run] {
@@ -145,25 +140,4 @@ final class RunsModel {
         let store = await Self.store
         return try await HealthQuery.workouts(from: store, in: dates).map(Run.init)
     }
-
-    #if DEBUG
-    /// Totals and gaps for checking against the Fitness app, read in Xcode.
-    private nonisolated static func log(_ workouts: [HKWorkout], _ runs: [Run], now: Date) {
-        for span in Span.allCases {
-            let totals = Metric.allCases.map { metric in
-                let stat = Stat(metric, span, runs: runs, now: now, calendar: .current)
-                return "\(metric.title) \(Format.value(stat.value, metric, span: span))"
-            }
-            print("\(span.title): \(totals.joined(separator: ", "))")
-        }
-        print("Runs: \(runs.count)")
-        for (source, group) in Dictionary(grouping: workouts, by: \.sourceRevision.source.name) {
-            let indoor = group.count { $0.metadata?[HKMetadataKeyIndoorWorkout] as? Bool == true }
-            let noDistance = group.count { $0.runDistance == nil }
-            let noElevation = group.count { $0.metadata?[HKMetadataKeyElevationAscended] == nil }
-            print("\(source): \(indoor) indoor, \(group.count - indoor) outdoor, "
-                + "\(noDistance) missing distance, \(noElevation) missing elevation")
-        }
-    }
-    #endif
 }
