@@ -139,20 +139,23 @@ struct StatChart: View {
         }
     }
 
-    /// This period's bar and the last one's, dimmed. The shorter is in front, so both tops show.
+    /// This period's bar, in full color as far as the last one's. Beyond that is a lighter tip where
+    /// this period is faster, or the rest of the last one's bar, dimmed, where it is slower.
     @ChartContentBuilder
     private func marks(_ bar: PaceBar, bottom: Double) -> some ChartContent {
         let faded = selectedBar != nil && selectedBar != bar
-        let current = metric.color.mix(with: .black, by: faded ? 0.55 : 0)
-        // Opaque, so that a bar behind doesn't show through.
+        let shade = faded ? 0.55 : 0
+        let color = metric.color.mix(with: .black, by: shade)
+        let tip = metric.color.mix(with: .white, by: 0.48, in: .device).mix(with: .black, by: shade)
+        // Opaque, like the bars in front of it.
         let previous = metric.color.mix(
             with: Color(.secondarySystemGroupedBackground), by: faded ? 0.85 : 0.65, in: .device)
         if let value = bar.value, let before = bar.previous, value < before {
-            mark(bar, to: value, bottom: bottom, current)
-            mark(bar, to: before, bottom: bottom, previous)
+            mark(bar, to: value, bottom: bottom, tip)
+            mark(bar, to: before, bottom: bottom, color)
         } else {
             mark(bar, to: bar.previous, bottom: bottom, previous)
-            mark(bar, to: bar.value, bottom: bottom, current)
+            mark(bar, to: bar.value, bottom: bottom, color)
         }
     }
 
