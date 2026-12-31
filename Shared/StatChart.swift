@@ -60,7 +60,7 @@ struct StatChart: View {
             }
             ForEach(previous, id: \.date) { point in
                 line(point, series: "Previous")
-                    .foregroundStyle(metric.color.opacity(0.25))
+                    .foregroundStyle(metric.color.opacity(0.35))
                     .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .butt, lineJoin: .round))
             }
             ForEach(current, id: \.date) { point in
