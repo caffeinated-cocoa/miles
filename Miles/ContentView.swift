@@ -5,18 +5,15 @@ struct ContentView: View {
     @State var span: Span
 
     var body: some View {
-        let noRuns = model.runs?.isEmpty == true
-
         NavigationStack {
             Group {
-                if noRuns {
+                if model.runs?.isEmpty == true {
                     ContentUnavailableView("No Runs", systemImage: "figure.run")
                 } else {
                     stats
                 }
             }
             .navigationTitle("Running")
-            .navigationSubtitle(noRuns ? "" : span.caption)
             .toolbarTitleDisplayMode(.large)
         }
     }
