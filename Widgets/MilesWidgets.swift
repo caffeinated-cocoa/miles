@@ -36,6 +36,6 @@ struct DistanceView: View {
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .containerBackground(.background, for: .widget)
+        .containerBackground(Color(.secondarySystemGroupedBackground), for: .widget)
     }
 }

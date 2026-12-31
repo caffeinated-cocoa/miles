@@ -13,6 +13,8 @@ struct ContentView: View {
                     stats
                 }
             }
+            // Extends behind the title and the segmented control.
+            .background(Color(.systemGroupedBackground))
             .navigationTitle("Running")
             .toolbarTitleDisplayMode(.large)
         }
@@ -22,7 +24,7 @@ struct ContentView: View {
         let calendar = Calendar.current
         let dates = Periods(span, now: model.now, calendar: calendar).current
 
-        return VStack(spacing: 16) {
+        return VStack(spacing: 10) {
             Picker("Time Range", selection: $span) {
                 ForEach(Span.allCases, id: \.self) { Text($0.title) }
             }
@@ -33,7 +35,11 @@ struct ContentView: View {
                     metric: metric, span: span, dates: dates,
                     stat: model.runs.map { Stat(metric, span, runs: $0, now: model.now, calendar: calendar) },
                     failed: model.failed, calendar: calendar)
+                    .padding(12)
                     .frame(maxHeight: .infinity)
+                    .background(
+                        Color(.secondarySystemGroupedBackground),
+                        in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
         }
         .padding(.horizontal)
