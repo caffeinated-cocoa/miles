@@ -216,12 +216,13 @@ struct PeriodTests {
     }
 
     @Test func earliestStart() {
-        #expect(Periods.earliestStart(now: date(2026, 6, 15), calendar: la) == date(2024, 6, 16, 0))
-        #expect(Periods.earliestStart(now: date(2026, 12, 31), calendar: la) == date(2025, 1, 1, 0))
+        // 30 days before the earliest previous period, for the pace line's head start.
+        #expect(Periods.earliestStart(now: date(2026, 6, 15), calendar: la) == date(2024, 5, 17, 0))
+        #expect(Periods.earliestStart(now: date(2026, 12, 31), calendar: la) == date(2024, 12, 2, 0))
     }
 }
 
-/// Where the pace line starts.
+/// Where the pace line starts with no runs in the 30 days before.
 struct PaceLineTests {
     let now = date(2026, 6, 15)
     /// The plan's worked example, as miles and seconds.
@@ -234,20 +235,16 @@ struct PaceLineTests {
         }
     }
 
-    /// Where the previous period's runs go, so that they shift onto June 2026.
-    func previousMonth(_ span: Span) -> (year: Int, month: Int) {
-        span == .month ? (2026, 5) : (2025, 6)
-    }
-
     @Test(arguments: [Span.year, .past12], [4, 5, 6]) func longSpans(span: Span, count: Int) {
-        let earlier = previousMonth(span)
-        let both = runs(count, year: 2026, month: 6) + runs(count, year: earlier.year, month: earlier.month)
+        // Last period's runs, outside the 30 days before this one. They shift onto this month.
+        let month = span == .year ? 6 : 3
+        let both = runs(count, year: 2026, month: 6) + runs(count, year: 2025, month: month)
         let pace = stat(.pace, span, both, now)
         let first = count < 5 ? 1 : 5
         let end = Periods(span, now: now, calendar: la).current.upperBound
 
         #expect(pace.current.map(\.date) == (first...count).map { date(2026, 6, $0) } + [now])
-        #expect(pace.previous.map(\.date) == (first...count).map { date(2026, 6, $0) } + [end])
+        #expect(pace.previous.map(\.date) == (first...count).map { date(2026, month, $0) } + [end])
         for line in [pace.current, pace.previous] {
             switch count {
             case 4:
@@ -266,12 +263,13 @@ struct PaceLineTests {
     }
 
     @Test(arguments: [4, 5, 6]) func monthStartsAtTheFirstRun(count: Int) {
-        let both = runs(count, year: 2026, month: 6) + runs(count, year: 2026, month: 5)
-        let pace = stat(.pace, .month, both, now)
+        let pace = stat(.pace, .month, runs(count, year: 2026, month: 6), now)
         #expect(pace.current.map(\.date) == (1...count).map { date(2026, 6, $0) } + [now])
-        #expect(pace.previous.map(\.date) == (1...count).map { date(2026, 6, $0) } + [date(2026, 7, 1, 0)])
         #expect(pace.current.first?.value == 900)
-        #expect(pace.previous.first?.value == 900)
+        // Last month alone, with nothing before it.
+        let previous = stat(.pace, .month, runs(count, year: 2026, month: 5), now).previous
+        #expect(previous.map(\.date) == (1...count).map { date(2026, 6, $0) } + [date(2026, 7, 1, 0)])
+        #expect(previous.first?.value == 900)
     }
 
     @Test func workedExample() {

@@ -53,9 +53,19 @@ struct Periods: Equatable {
         return Set(dates.map { calendar.dateInterval(of: unit, for: $0)!.start }).sorted(by: >)
     }
 
+    /// Where the pace line's head start begins, 30 days before a period.
+    static func headStart(before date: Date, calendar: Calendar) -> Date {
+        calendar.date(byAdding: .day, value: -30, to: date)!
+    }
+
+    /// The runs these periods are calculated from, including the previous line's head start.
+    func needed(calendar: Calendar) -> Range<Date> {
+        Self.headStart(before: previous.lowerBound, calendar: calendar)..<current.upperBound
+    }
+
     /// The oldest date any span needs for its current period.
     static func earliestStart(now: Date, calendar: Calendar) -> Date {
-        Span.allCases.map { Periods($0, now: now, calendar: calendar).previous.lowerBound }.min()!
+        Span.allCases.map { Periods($0, now: now, calendar: calendar).needed(calendar: calendar).lowerBound }.min()!
     }
 }
 
@@ -88,20 +98,51 @@ struct Stat: Equatable {
             change = nil
         }
 
-        // Pace is noisy early on, so a long span's line waits for a few runs.
+        func head(before start: Date) -> [Run] {
+            let from = Periods.headStart(before: start, calendar: calendar)
+            return sorted.filter { $0.start >= from && $0.start < start }
+        }
+        // With no head start, a long span's pace line waits for a few runs.
         let firstPaceRun = span == .month ? 1 : 5
         self.current = Self.line(
-            metric, runs: current, from: periods.current.lowerBound, to: min(now, periods.current.upperBound),
+            metric, runs: current, head: head(before: periods.current.lowerBound),
+            from: periods.current.lowerBound, to: min(now, periods.current.upperBound),
             firstPaceRun: firstPaceRun)
         self.previous = Self.shift(
-            Self.line(metric, runs: previous, from: periods.previous.lowerBound, to: periods.previous.upperBound,
+            Self.line(metric, runs: previous, head: head(before: periods.previous.lowerBound),
+                      from: periods.previous.lowerBound, to: periods.previous.upperBound,
                       firstPaceRun: firstPaceRun),
             span, periods, calendar)
     }
 
+    /// Cumulative pace is noisy early on, so it starts with the runs of the 30 days before,
+    /// which fade out as this period adds miles and are gone by its last run.
+    private static func headStartLine(runs: [Run], head: Totals, from start: Date, to end: Date) -> [LinePoint] {
+        var totals = Totals([])
+        let all = Totals(runs)
+        guard let pace = head.value(.pace), let headline = all.value(.pace) else { return [] }
+        let fade = min(head.paceMiles, all.paceMiles)
+        var points = [LinePoint(date: start, value: pace)]
+        func add(_ date: Date, _ value: Double) {
+            if points.last?.date == date { points.removeLast() }
+            points.append(LinePoint(date: date, value: value))
+        }
+        for run in runs where run.miles > 0 {
+            totals.add(run)
+            let miles = head.paceMiles * max(0, 1 - totals.paceMiles / fade)
+            add(run.start, (totals.paceSeconds + miles * pace) / (totals.paceMiles + miles))
+        }
+        add(end, headline)
+        return points
+    }
+
     private static func line(
-        _ metric: Metric, runs: [Run], from start: Date, to end: Date, firstPaceRun: Int
+        _ metric: Metric, runs: [Run], head: [Run], from start: Date, to end: Date, firstPaceRun: Int
     ) -> [LinePoint] {
+        let head = Totals(head)
+        if metric == .pace, head.paceMiles > 0 {
+            return headStartLine(runs: runs, head: head, from: start, to: end)
+        }
         var points: [LinePoint] = []
         func add(_ date: Date, _ value: Double) {
             if points.last?.date == date { points.removeLast() }
