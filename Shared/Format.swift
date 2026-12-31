@@ -65,11 +65,9 @@ enum Format {
         return formatter.string(from: date)
     }
 
-    /// The month or the days of a bar being inspected.
+    /// The month of a bar being inspected.
     static func bar(_ dates: Range<Date>, calendar: Calendar, span: Span) -> String {
-        guard span == .month else { return string(dates.lowerBound, span == .year ? "MMM" : "MMM yyyy", calendar) }
-        let last = dates.upperBound.addingTimeInterval(-1)
-        return "\(string(dates.lowerBound, "MMM d", calendar))–\(string(last, "d", calendar))"
+        string(dates.lowerBound, span == .year ? "MMM" : "MMM yyyy", calendar)
     }
 
     /// A label on the y axis, with no unit or thousands comma.

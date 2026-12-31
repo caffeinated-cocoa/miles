@@ -17,15 +17,7 @@ struct PaceBarTests {
         #expect(bars.compactMap(\.previous).count == 2)
     }
 
-    @Test func aMonthHasSevenDayBars() {
-        let runs = [run(date(2026, 11, 30), 5, 0, 2500), run(date(2026, 12, 7), 5, 0, 2400),
-                    run(date(2026, 12, 8), 5, 0, 2300), run(date(2026, 12, 31), 5, 0, 2200)]
-        let bars = PaceBar.bars(.month, runs: runs, now: date(2026, 12, 31, 20), calendar: la)
-        #expect(bars.map(\.value) == [480, 460, nil, nil, 440])
-        #expect(bars.map(\.previous) == [nil, nil, nil, nil, 500])
-    }
-
-    @Test(arguments: Span.allCases) func barsCoverThePeriodAndAddUpToTheHeadline(span: Span) {
+    @Test(arguments: [Span.year, .past12]) func barsCoverThePeriodAndAddUpToTheHeadline(span: Span) {
         let now = date(2026, 6, 15)
         let runs = DemoRuns.make(now: now, calendar: la)
         let period = Periods(span, now: now, calendar: la).current

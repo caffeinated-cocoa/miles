@@ -1,6 +1,6 @@
 import Foundation
 
-/// The average pace of one month, or of seven days when the span is a month, beside the period before.
+/// The average pace of one month, beside the same month a year before. For the spans longer than a month.
 struct PaceBar: Equatable, Identifiable {
     let dates: Range<Date>
     /// Seconds per mile, or nil with no runs.
@@ -17,19 +17,14 @@ struct PaceBar: Equatable, Identifiable {
 
         var edges = [current.lowerBound]
         while let last = edges.last, last < current.upperBound {
-            let next = span == .month
-                ? calendar.date(byAdding: .day, value: 7, to: last)!
-                : calendar.dateInterval(of: .month, for: last)!.end
-            edges.append(min(next, current.upperBound))
+            edges.append(min(calendar.dateInterval(of: .month, for: last)!.end, current.upperBound))
         }
 
         /// The same point in the previous period.
         func before(_ date: Date) -> Date {
             if date == current.lowerBound { return previous.lowerBound }
             if date == current.upperBound { return previous.upperBound }
-            guard span == .month else { return calendar.date(byAdding: .year, value: -1, to: date)! }
-            let days = calendar.dateComponents([.day], from: current.lowerBound, to: date).day!
-            return min(calendar.date(byAdding: .day, value: days, to: previous.lowerBound)!, previous.upperBound)
+            return calendar.date(byAdding: .year, value: -1, to: date)!
         }
 
         func pace(_ dates: Range<Date>) -> Double? {

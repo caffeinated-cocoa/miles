@@ -117,7 +117,7 @@ struct StatSection: View {
     private let compact: Bool
     private let stat: Stat?
     private let lines: ChartLines
-    /// Pace draws bars.
+    /// Pace draws a bar per month, except in a single month.
     private let bars: [PaceBar]?
     /// The date under a finger. It redraws only this card.
     @State private var selection: Date?
@@ -142,8 +142,9 @@ struct StatSection: View {
         self.calendar = calendar
         self.compact = compact
         stat = runs.map { Stat(metric, span, runs: $0, now: now, calendar: calendar, in: period) }
-        lines = ChartLines(metric == .pace ? nil : stat, span)
-        bars = metric != .pace ? nil : runs.map {
+        let barred = metric == .pace && span != .month
+        lines = ChartLines(barred ? nil : stat, span)
+        bars = !barred ? nil : runs.map {
             PaceBar.bars(span, runs: $0, now: now, calendar: calendar, in: period)
         } ?? []
     }
